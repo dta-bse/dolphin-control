@@ -78,36 +78,42 @@ namespace DolphinPanel
     }
     sealed class DeckCard : System.Windows.Forms.Panel
     {
-        public Color Fill=Color.FromArgb(20,29,43),Border=Color.FromArgb(35,48,68);public bool Hero;
-        public DeckCard(){DoubleBuffered=true;BackColor=Color.Transparent;}
+        public Color Fill=PanelTheme.Window,Border=PanelTheme.Border;public bool Hero;
+        public DeckCard(){DoubleBuffered=true;BackColor=PanelTheme.Window;SetStyle(ControlStyles.Opaque|ControlStyles.ResizeRedraw,true);}
+        protected override void OnPaintBackground(PaintEventArgs e){e.Graphics.Clear(Fill);}
         protected override void OnPaint(PaintEventArgs e)
         {
-            e.Graphics.SmoothingMode=SmoothingMode.AntiAlias;
-            using(var p=DeckArt.Round(new RectangleF(.5f,.5f,Width-1,Height-1),18))
-            {
-                if(Hero)using(var b=new LinearGradientBrush(new Point(0,0),new Point(Width,Height),Color.FromArgb(24,53,83),Color.FromArgb(15,28,47)))e.Graphics.FillPath(b,p);
-                else using(var b=new SolidBrush(Fill))e.Graphics.FillPath(b,p);
-                using(var pen=new Pen(Border))e.Graphics.DrawPath(pen,p);
-            }
+            using(var pen=new Pen(Border))e.Graphics.DrawRectangle(pen,0,0,Math.Max(0,Width-1),Math.Max(0,Height-1));
             base.OnPaint(e);
         }
     }
     sealed class DeckButton : Button
     {
-        public bool Primary,SelectedChip;bool over;
-        public DeckButton(){FlatStyle=FlatStyle.Flat;FlatAppearance.BorderSize=0;Cursor=Cursors.Hand;SetStyle(ControlStyles.UserPaint|ControlStyles.AllPaintingInWmPaint|ControlStyles.OptimizedDoubleBuffer,true);}
+        public bool Primary,SelectedChip;bool over,pressed;
+        public DeckButton(){FlatStyle=FlatStyle.Standard;Cursor=Cursors.Hand;UseVisualStyleBackColor=true;SetStyle(ControlStyles.UserPaint|ControlStyles.AllPaintingInWmPaint|ControlStyles.OptimizedDoubleBuffer|ControlStyles.ResizeRedraw,true);}
         protected override void OnMouseEnter(EventArgs e){over=true;Invalidate();base.OnMouseEnter(e);}
         protected override void OnMouseLeave(EventArgs e){over=false;Invalidate();base.OnMouseLeave(e);}
-        protected override void OnPaintBackground(PaintEventArgs e){e.Graphics.Clear(Parent is DeckCard?((DeckCard)Parent).Fill:Parent==null?BackColor:Parent.BackColor);}
+        protected override void OnMouseDown(MouseEventArgs e){pressed=e.Button==MouseButtons.Left;Invalidate();base.OnMouseDown(e);}
+        protected override void OnMouseUp(MouseEventArgs e){pressed=false;Invalidate();base.OnMouseUp(e);}
+        protected override void OnPaintBackground(PaintEventArgs e){e.Graphics.Clear(PanelTheme.ParentBackground(this));}
         protected override void OnPaint(PaintEventArgs e)
         {
-            e.Graphics.SmoothingMode=SmoothingMode.AntiAlias;
-            Color fill=Primary?(over?Color.FromArgb(105,190,255):Color.FromArgb(69,163,255)):SelectedChip?Color.FromArgb(35,76,119):over?Color.FromArgb(37,51,72):Color.FromArgb(24,35,52);
-            Color ink=Primary?Color.FromArgb(4,26,47):Enabled?Color.FromArgb(222,235,250):Color.FromArgb(100,115,136);
-            using(var p=DeckArt.Round(new RectangleF(.5f,.5f,Width-1,Height-1),10))
-            {using(var b=new SolidBrush(fill))e.Graphics.FillPath(b,p);using(var pen=new Pen(SelectedChip?Color.FromArgb(72,158,244):Color.FromArgb(45,61,83)))if(!Primary)e.Graphics.DrawPath(pen,p);}
-            TextRenderer.DrawText(e.Graphics,Text,Font,ClientRectangle,ink,TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter|TextFormatFlags.EndEllipsis);
-            if(Focused)using(var pen=new Pen(Color.FromArgb(140,195,244))){pen.DashStyle=DashStyle.Dot;using(var p=DeckArt.Round(new RectangleF(4,4,Width-8,Height-8),7))e.Graphics.DrawPath(pen,p);}
+            // Paint the entire surface: no transparent rounded corners or stale native pixels.
+            e.Graphics.Clear(PanelTheme.ParentBackground(this));
+            if(!PanelTheme.Dark)
+            {
+                var state=!Enabled?System.Windows.Forms.VisualStyles.PushButtonState.Disabled:pressed||SelectedChip?System.Windows.Forms.VisualStyles.PushButtonState.Pressed:over?System.Windows.Forms.VisualStyles.PushButtonState.Hot:System.Windows.Forms.VisualStyles.PushButtonState.Normal;
+                ButtonRenderer.DrawButton(e.Graphics,ClientRectangle,Text,Font,Focused && ShowFocusCues,state);
+                if(SelectedChip || Primary)ControlPaint.DrawBorder(e.Graphics,ClientRectangle,PanelTheme.Highlight,ButtonBorderStyle.Solid);
+            }
+            else
+            {
+                Color fill=pressed||SelectedChip?Color.FromArgb(60,60,60):over?Color.FromArgb(64,64,64):PanelTheme.Button;
+                using(var brush=new SolidBrush(fill))e.Graphics.FillRectangle(brush,ClientRectangle);
+                ControlPaint.DrawBorder(e.Graphics,ClientRectangle,SelectedChip||Primary?PanelTheme.Highlight:PanelTheme.Border,ButtonBorderStyle.Solid);
+                TextRenderer.DrawText(e.Graphics,Text,Font,ClientRectangle,Enabled?PanelTheme.Text:PanelTheme.Muted,TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter|TextFormatFlags.EndEllipsis);
+                if(Focused && ShowFocusCues)ControlPaint.DrawFocusRectangle(e.Graphics,Rectangle.Inflate(ClientRectangle,-4,-4),PanelTheme.Text,fill);
+            }
         }
     }
     static class ControllerStatus
@@ -132,11 +138,13 @@ namespace DolphinPanel
         void InitializeDashboard()
         {
             Text="Dolphin Control Panel";ClientSize=new Size(1200,850);MinimumSize=MaximumSize=Size;StartPosition=FormStartPosition.CenterScreen;BackColor=Color.FromArgb(10,16,26);ForeColor=Color.White;Font=new Font("Segoe UI",10);AutoScaleMode=AutoScaleMode.Dpi;
-            Icon=Icon.ExtractAssociatedIcon(Store.Dolphin);
+            string iconPath=Path.Combine(Store.AppRoot,"Assets","original-dolphin.ico");Icon=System.IO.File.Exists(iconPath)?new Icon(iconPath):SystemIcons.Application;
             var left=new System.Windows.Forms.Panel{BackColor=Color.FromArgb(15,23,35),Bounds=new Rectangle(0,0,282,850)};Controls.Add(left);
-            var mark=new PictureBox{Bounds=new Rectangle(23,25,48,48),SizeMode=PictureBoxSizeMode.Zoom,Image=Icon.ToBitmap()};left.Controls.Add(mark);
-            LabelAt(left,"Dolphin",83,23,180,34,20,Color.White).Font=new Font("Segoe UI Semibold",20);
-            LabelAt(left,"YOUR PLAY DESK",85,57,180,22,8,Color.FromArgb(112,167,218));
+            var mark=new PictureBox{Bounds=new Rectangle(23,25,48,48),SizeMode=PictureBoxSizeMode.Zoom,Image=Icon.ToBitmap()};
+            string logoPath=Path.Combine(Store.Root,"Dolphin-x64","Sys","Resources","dolphin_logo@2x.png");
+            if(System.IO.File.Exists(logoPath))using(var original=Image.FromFile(logoPath)){mark.Image.Dispose();mark.Image=new Bitmap(original);}
+            left.Controls.Add(mark);
+            LabelAt(left,"Dolphin",83,30,180,40,20,Color.White).Font=new Font("Segoe UI Semibold",20);
             var searchCard=Card(left,18,103,246,40,false);searchCard.Fill=Color.FromArgb(11,18,29);
             LabelAt(searchCard,"⌕",11,6,25,28,17,Color.FromArgb(126,147,172));
             search=new TextBox{Bounds=new Rectangle(43,10,188,24),BorderStyle=BorderStyle.None,BackColor=searchCard.Fill,ForeColor=Color.White,AccessibleName="Search games"};searchCard.Controls.Add(search);
@@ -190,6 +198,7 @@ namespace DolphinPanel
             Shown+=async delegate{FitToScreen();RefreshShellShortcut();await Scan();};
             FormClosed+=delegate{Store.Save();foreach(var image in coverImages.Values)image.Dispose();};
             poll=new System.Windows.Forms.Timer{Interval=1500};poll.Tick+=delegate{UpdateRuntime();};poll.Start();
+            PanelTheme.Apply(this);
         }
         DeckCard Card(Control parent,int x,int y,int width,int height,bool hero){var card=new DeckCard{Bounds=new Rectangle(x,y,width,height),Hero=hero};parent.Controls.Add(card);return card;}
         void FitToScreen()
@@ -211,14 +220,14 @@ namespace DolphinPanel
         void DrawLibraryGame(DrawItemEventArgs e)
         {
             if(e.Index<0)return;var game=(Game)library.Items[e.Index];bool selected=(e.State&DrawItemState.Selected)!=0;
-            e.Graphics.SmoothingMode=SmoothingMode.AntiAlias;Rectangle r=new Rectangle(e.Bounds.X+DS(4),e.Bounds.Y+DS(2),e.Bounds.Width-DS(9),e.Bounds.Height-DS(5));
-            using(var p=DeckArt.Round(r,DS(12)))using(var b=new SolidBrush(selected?Color.FromArgb(27,55,84):library.BackColor))e.Graphics.FillPath(b,p);
-            if(selected)using(var pen=new Pen(Color.FromArgb(70,167,255),DS(3)))e.Graphics.DrawLine(pen,r.X+DS(2),r.Y+DS(16),r.X+DS(2),r.Bottom-DS(16));
+            Rectangle r=new Rectangle(e.Bounds.X+DS(4),e.Bounds.Y+DS(2),e.Bounds.Width-DS(9),e.Bounds.Height-DS(5));
+            using(var background=new SolidBrush(library.BackColor))e.Graphics.FillRectangle(background,e.Bounds);
+            using(var brush=new SolidBrush(selected?PanelTheme.Highlight:library.BackColor))e.Graphics.FillRectangle(brush,r);
             Image image=Cover(game);if(image!=null)e.Graphics.DrawImage(image,new Rectangle(r.X+DS(12),r.Y+DS(6),DS(35),DS(49)));
-            else using(var b=new SolidBrush(Color.FromArgb(35,57,79)))e.Graphics.FillRectangle(b,r.X+DS(12),r.Y+DS(6),DS(35),DS(49));
+            else using(var b=new SolidBrush(PanelTheme.Button))e.Graphics.FillRectangle(b,r.X+DS(12),r.Y+DS(6),DS(35),DS(49));
             var titleRect=new Rectangle(r.X+DS(59),r.Y+DS(10),r.Width-DS(69),DS(31));
-            using(var font=new Font("Segoe UI Semibold",9*dashboardScale))TextRenderer.DrawText(e.Graphics,game.Title,font,titleRect,game.Missing?Color.FromArgb(156,177,201):Color.FromArgb(230,240,253),TextFormatFlags.WordBreak|TextFormatFlags.EndEllipsis);
-            using(var font=new Font("Segoe UI",8*dashboardScale))TextRenderer.DrawText(e.Graphics,game.Missing?"NOT INSTALLED · presets only":game.IsSports?"Wii · event presets":game.Id.StartsWith("G")?"GameCube":"Wii",font,new Rectangle(r.X+DS(59),r.Y+DS(43),r.Width-DS(69),DS(17)),Color.FromArgb(122,148,178),TextFormatFlags.EndEllipsis);
+            using(var font=new Font("Segoe UI Semibold",9*dashboardScale))TextRenderer.DrawText(e.Graphics,game.Title,font,titleRect,selected?PanelTheme.HighlightText:game.Missing?PanelTheme.Muted:PanelTheme.Text,TextFormatFlags.WordBreak|TextFormatFlags.EndEllipsis);
+            using(var font=new Font("Segoe UI",8*dashboardScale))TextRenderer.DrawText(e.Graphics,game.Missing?"NOT INSTALLED · presets only":game.IsSports?"Wii · event presets":game.Id.StartsWith("G")?"GameCube":"Wii",font,new Rectangle(r.X+DS(59),r.Y+DS(43),r.Width-DS(69),DS(17)),selected?PanelTheme.HighlightText:PanelTheme.Muted,TextFormatFlags.EndEllipsis);
         }
         void RenderDashboard()
         {
@@ -246,6 +255,7 @@ namespace DolphinPanel
                 var tile=new DeckCard{Bounds=new Rectangle(i*276,0,265,61),Fill=Color.FromArgb(15,23,36),Border=Color.FromArgb(32,47,66)};tipPanel.Controls.Add(tile);
                 var key=LabelAt(tile,tips[i][0],12,17,98,28,11,Color.FromArgb(143,210,255));key.Font=new Font("Segoe UI Semibold",tips[i][0].Length>10?9:11);
                 LabelAt(tile,tips[i][1],113,19,143,29,9,Color.FromArgb(217,230,246));
+                PanelTheme.Apply(tile);
                 if(dashboardScale<1f){tile.Scale(new SizeF(dashboardScale,dashboardScale));ScaleFonts(tile,dashboardScale);}
             }
             for(int i=0;i<4;i++){devices[i].Visible=i<choice.Players;controllerLabels[i].Visible=i<choice.Players;}
@@ -299,7 +309,7 @@ namespace DolphinPanel
                     status.Text="Customization saved. Resolution changes apply when this game starts.";dialog.Close();
                 },true);
                 LabelAt(dialog,"Your event presets and player assignments stay remembered.",28,397,560,24,9,Color.FromArgb(113,139,169));
-                dialog.ShowDialog(this);
+                PanelTheme.Apply(dialog);dialog.ShowDialog(this);
             }
         }
         string TextureStatus(Game game)

@@ -231,7 +231,7 @@ namespace DolphinPanel
                 var input=new TextBox{Bounds=new Rectangle(20,123,520,225),Multiline=true,ScrollBars=ScrollBars.Vertical,Font=new Font("Consolas",10)};dialog.Controls.Add(input);
                 var error=LabelAt(dialog,"Codes are added disabled.",20,362,520,35,9,Color.FromArgb(158,184,211));
                 ButtonAt(dialog,"Add code",20,401,520,34,delegate{try{FunData.AddCode(game,name.Text,Convert.ToString(format.SelectedItem),input.Text);dialog.DialogResult=DialogResult.OK;dialog.Close();}catch(Exception ex){error.Text=ex.Message;}},true);
-                return dialog.ShowDialog(this)==DialogResult.OK;
+                PanelTheme.Apply(dialog);return dialog.ShowDialog(this)==DialogResult.OK;
             }
         }
         async void ImportGameFile()

@@ -74,6 +74,7 @@ CMakeLists.txt.user
 **/Preview/
 /ControlDeck/Panel/settings.json
 /ControlDeck/Panel/library.json
+/ControlDeck/Panel/library-metadata.json*
 /ControlDeck/Panel/CheatCatalog/
 /ControlDeck/Panel/covers/
 /ControlDeck/Panel/*-result.json

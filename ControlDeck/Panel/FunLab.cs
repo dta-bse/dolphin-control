@@ -234,9 +234,10 @@ namespace DolphinPanel
             var combo=ComboAt(parent,x,y,width,height);combo.AccessibleName=name;combo.DrawMode=DrawMode.OwnerDrawFixed;combo.ItemHeight=25;combo.MaxDropDownItems=12;
             combo.DrawItem+=delegate(object sender,DrawItemEventArgs e)
             {
-                using(var fill=new SolidBrush(Color.FromArgb(22,33,49)))e.Graphics.FillRectangle(fill,e.Bounds);
+                bool selected=(e.State&DrawItemState.Selected)!=0;
+                using(var fill=new SolidBrush(selected?PanelTheme.Highlight:PanelTheme.Base))e.Graphics.FillRectangle(fill,e.Bounds);
                 string text=e.Index>=0?Convert.ToString(combo.Items[e.Index]):Convert.ToString(combo.SelectedItem);
-                TextRenderer.DrawText(e.Graphics,text,combo.Font,new Rectangle(e.Bounds.X+6,e.Bounds.Y,e.Bounds.Width-7,e.Bounds.Height),Color.White,TextFormatFlags.VerticalCenter|TextFormatFlags.EndEllipsis);
+                TextRenderer.DrawText(e.Graphics,text,combo.Font,new Rectangle(e.Bounds.X+6,e.Bounds.Y,e.Bounds.Width-7,e.Bounds.Height),selected?PanelTheme.HighlightText:PanelTheme.Text,TextFormatFlags.VerticalCenter|TextFormatFlags.EndEllipsis);
                 e.DrawFocusRectangle();
             };
             return combo;
@@ -343,7 +344,7 @@ namespace DolphinPanel
             var saveAll=ButtonAt(dialog,"Save speed, looks & cheat switches",25,681,435,40,delegate{try{var value=collect();FunLabData.Save(game,codes,value);feedback.Text="Saved "+FunLabData.SpeedLabel(value.Speed)+" for "+game.Title+". Relaunch the game to apply speed, looks and cheats.";}catch(Exception ex){feedback.Text=ex.Message;}},true);
             tabs.SelectedIndexChanged+=delegate{bool motionSelected=motionTab!=null && tabs.SelectedTab==motionTab;saveAll.Enabled=!motionSelected;saveAll.Text=motionSelected?"Motion uses its own Save button above":"Save speed, looks & cheat switches";};
             ButtonAt(dialog,"Close",741,681,135,40,delegate{dialog.Close();},false);
-            return dialog;
+            PanelTheme.Apply(dialog);return dialog;
         }
 
         void BuildMotionTab(TabPage page,Game game,Label feedback)
@@ -418,8 +419,8 @@ namespace DolphinPanel
                             int border=(dialog.Width-dialog.ClientSize.Width)/2;
                             point.Offset(border,dialog.Height-dialog.ClientSize.Height-border);
                             var rect=new Rectangle(point.X+2,point.Y+2,combo.Width-23,combo.Height-4);
-                            using(var fill=new SolidBrush(Color.FromArgb(22,33,49)))g.FillRectangle(fill,rect);
-                            TextRenderer.DrawText(g,Convert.ToString(combo.SelectedItem),combo.Font,rect,Color.White,TextFormatFlags.VerticalCenter|TextFormatFlags.EndEllipsis);
+                            using(var fill=new SolidBrush(PanelTheme.Base))g.FillRectangle(fill,rect);
+                            TextRenderer.DrawText(g,Convert.ToString(combo.SelectedItem),combo.Font,rect,PanelTheme.Text,TextFormatFlags.VerticalCenter|TextFormatFlags.EndEllipsis);
                         }
                         bitmap.Save(Path.Combine(folder,"fun-lab-"+i+".png"),ImageFormat.Png);
                     }

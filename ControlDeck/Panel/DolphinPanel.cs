@@ -267,7 +267,7 @@ namespace DolphinPanel
                 if(!System.IO.Path.IsPathRooted(actual)) actual=System.IO.Path.GetFullPath(System.IO.Path.Combine(System.IO.Path.GetDirectoryName(path),actual));
                 if(descriptor.ContainsKey("display-name")) title=Convert.ToString(descriptor["display-name"]);
             }
-            var header=Store.Json.Deserialize<Dictionary<string,object>>(TestHeaderReader==null?Header(actual):TestHeaderReader(actual));
+            var header=Store.Json.Deserialize<Dictionary<string,object>>(TestHeaderReader==null?LibraryCache.Read(actual,Header):TestHeaderReader(actual));
             string id=Convert.ToString(header["game_id"]),name=Convert.ToString(header["internal_name"]);
             if(!Regex.IsMatch(id,"^[A-Z0-9]{6}$")) return null;
             if(title==null)
@@ -425,11 +425,11 @@ namespace DolphinPanel
         }
         Label LabelAt(Control parent,string text,int x,int y,int w,int h,int size,Color color)
         {
-            var label=new Label {Text=text,Location=new Point(x,y),Size=new Size(w,h),ForeColor=color,Font=new Font("Segoe UI",size),BackColor=Color.Transparent};parent.Controls.Add(label);return label;
+            var label=new Label {Text=text,Location=new Point(x,y),Size=new Size(w,h),ForeColor=size<10?PanelTheme.Muted:PanelTheme.Text,Font=new Font("Segoe UI",size),BackColor=Color.Transparent};parent.Controls.Add(label);return label;
         }
         ComboBox ComboAt(Control parent,int x,int y,int w,int h)
         {
-            var combo=new ComboBox {Location=new Point(x,y),Size=new Size(w,h),DropDownStyle=ComboBoxStyle.DropDownList,BackColor=surface,ForeColor=Color.White,FlatStyle=FlatStyle.Flat};parent.Controls.Add(combo);return combo;
+            var combo=new ComboBox {Location=new Point(x,y),Size=new Size(w,h),DropDownStyle=ComboBoxStyle.DropDownList,BackColor=PanelTheme.Base,ForeColor=PanelTheme.Text,FlatStyle=FlatStyle.Standard};parent.Controls.Add(combo);return combo;
         }
         Button ButtonAt(Control parent,string text,int x,int y,int w,int h,EventHandler action,bool primary)
         {
@@ -567,7 +567,7 @@ namespace DolphinPanel
             {
                 Store.Apply(Selected);
                 string kind=Store.Effective(Selected,Store.Choice(Selected)).Kind;
-                var dialog=new BindingForm(Selected,kind);dialog.ShowDialog(this);
+                var dialog=new BindingForm(Selected,kind);PanelTheme.Apply(dialog);dialog.ShowDialog(this);
                 loading=true;layout.Items.Clear();foreach(Template template in Store.Templates)layout.Items.Add(template);RefreshLayout();loading=false;
                 status.Text="Bindings saved. Click Apply controls to send Wii changes to the running game.";
             }catch(Exception ex){Error(ex);}
@@ -608,6 +608,14 @@ namespace DolphinPanel
             try
             {
                 Store.Load();
+                if(args.Contains("--ui-check")){PanelForm.UiCheck();return 0;}
+                if(args.Contains("--library-check"))
+                {
+                    var clock=Stopwatch.StartNew();int reads=LibraryCache.Reads;var first=Library.Scan();long firstMs=clock.ElapsedMilliseconds;int firstReads=LibraryCache.Reads-reads;
+                    clock.Restart();reads=LibraryCache.Reads;var second=Library.Scan();
+                    Store.Atomic(System.IO.Path.Combine(Store.AppRoot,"Preview","library-check.json"),Store.Json.Serialize(new{Games=first.Count,FirstScanMs=firstMs,FirstHeaderReads=firstReads,WarmScanMs=clock.ElapsedMilliseconds,WarmHeaderReads=LibraryCache.Reads-reads}));
+                    if(second.Count!=first.Count || LibraryCache.Reads-reads!=0)throw new Exception("Warm library scan did not reuse metadata.");return 0;
+                }
                 int mcpIndex=Array.IndexOf(args,"--mcp-command");
                 if(mcpIndex>=0)
                 {
@@ -674,6 +682,7 @@ namespace DolphinPanel
         }
         static void SelfTest()
         {
+            LibraryCache.Test();
             string temp=System.IO.Path.Combine(Store.AppRoot,"self-test.ini");
             System.IO.File.WriteAllText(temp,"# keep this comment\n[Controls]\nWiimoteProfile1 = old\nWiimoteProfile1 = duplicate\n[Video_Settings]\nInternalResolution = 3\n");
             var ini=new Ini(temp);ini.Set("Controls","WiimoteProfile1","Dolphin Panel/RSPE01/Player 1");ini.Set("Controls","WiimoteSource1","1");ini.Save(temp);

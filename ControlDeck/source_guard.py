@@ -18,7 +18,7 @@ for name in sorted(paths):
     file = root / name
     if not file.is_file():
         continue
-    if forbidden.search(name):
+    if forbidden.search(name) or pathlib.Path(name).name.startswith('library-metadata.json'):
         errors.append(f'Forbidden runtime or binary file: {name}')
         continue
     data = file.read_bytes()

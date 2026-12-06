@@ -22,13 +22,15 @@ The panel retains legacy user-clicked hotkey buttons for stock Dolphin and prefe
 
 Preset details: Resort bowling holds **RT**, right stick down then forward/up, with inverted spin and no Nunchuk. Player device assignments are remembered locally. NSMB uses **A jump**, **X run/grab**, **B/Y shake**, matching the earlier setup.
 
+The panel follows Dolphin's built-in light/dark setting and uses standard Windows controls. Game-header metadata is cached by file size, modification time and DolphinTool version. Unchanged discs are not reparsed on every open; deleted or modified files are checked during the next scan. This private metadata cache is excluded from Git and release packages.
+
 ## Build and release
 
 Install Visual Studio 2022 Build Tools with C++ and Windows SDK 22621 or newer, Node 22+, Python 3.12+, and Git. Clone recursively, then run:
 
 ```powershell
 .\ControlDeck\Build.ps1
-.\ControlDeck\Package.ps1 -Tag v0.1.2
+.\ControlDeck\Package.ps1 -Tag v0.1.3
 ```
 
 The package is assembled from clean build output and a strict app-file list. It never packages an installed `User` folder or game library. A tag push builds/tests on Windows and publishes a ZIP plus checksum manifest. GitHub automatically provides the corresponding source archive. Review `source_guard.py` before adding distributable assets.

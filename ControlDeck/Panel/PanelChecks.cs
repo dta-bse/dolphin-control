@@ -1,0 +1,63 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+using System;
+using System.Drawing;
+using System.Drawing.Imaging;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using System.Windows.Forms;
+
+namespace DolphinPanel
+{
+    public sealed partial class PanelForm
+    {
+        static void PrepareOffscreen(Control control)
+        {
+            typeof(Control).GetMethod("CreateControl",BindingFlags.NonPublic|BindingFlags.Instance,null,new[]{typeof(bool)},null).Invoke(control,new object[]{true});
+            foreach(Control child in control.Controls)PrepareOffscreen(child);
+        }
+        internal static void UiCheck()
+        {
+            Application.EnableVisualStyles();Application.SetCompatibleTextRenderingDefault(false);
+            string output=Path.Combine(Store.AppRoot,"Preview");Directory.CreateDirectory(output);
+            try
+            {
+                foreach(bool dark in new[]{false,true})
+                {
+                    PanelTheme.TestDark=dark;
+                    foreach(float scale in new[]{1f,1.25f,1.5f,2f})
+                    using(var parent=new DeckCard{Size=new Size((int)(200*scale),(int)(80*scale))})
+                    using(var button=new DeckButton{Text="Bowling",Bounds=new Rectangle((int)(8*scale),(int)(8*scale),(int)(160*scale),(int)(38*scale)),Font=new Font("Segoe UI",9*scale)})
+                    {
+                        parent.Controls.Add(button);PanelTheme.Apply(parent);PrepareOffscreen(parent);
+                        foreach(int state in new[]{0,1,2,3})
+                        {
+                            button.Primary=state==1;button.SelectedChip=state==2;button.Enabled=state!=3;
+                            using(var bitmap=new Bitmap(button.Width,button.Height,PixelFormat.Format32bppArgb))
+                            {
+                                button.DrawToBitmap(bitmap,button.ClientRectangle);
+                                foreach(Point p in new[]{new Point(0,0),new Point(button.Width-1,0),new Point(0,button.Height-1),new Point(button.Width-1,button.Height-1)})
+                                {
+                                    Color pixel=bitmap.GetPixel(p.X,p.Y);
+                                    if(pixel.A!=255 || dark && pixel.R>230 && pixel.G>230 && pixel.B>230)throw new Exception("Button corner artifact at scale "+scale+", state "+state);
+                                }
+                            }
+                        }
+                    }
+                    using(var panel=new PanelForm())
+                    {
+                        panel.games=Library.Scan();var resort=panel.games.FirstOrDefault(g=>g.Id.StartsWith("RZT"));if(resort!=null)Store.State.LastGame=resort.StateKey;panel.Filter();
+                        if(ContainsText(panel,"YOUR PLAY DESK"))throw new Exception("Removed panel subtitle is still visible.");
+                        PrepareOffscreen(panel);panel.PerformLayout();
+                        using(var bitmap=new Bitmap(panel.Width,panel.Height))
+                        {panel.DrawToBitmap(bitmap,new Rectangle(Point.Empty,bitmap.Size));bitmap.Save(Path.Combine(output,"panel-"+(dark?"dark":"light")+".png"),ImageFormat.Png);}
+                    }
+                }
+                Store.Atomic(Path.Combine(Store.AppRoot,"ui-check-result.json"),Store.Json.Serialize(new {Passed=true,Checks=new[]{"opaque button corners at 100/125/150/200 percent", "normal/primary/selected/disabled controls", "Dolphin light/dark palettes", "removed brand subtitle"}}));
+            }
+            finally{PanelTheme.TestDark=null;}
+        }
+        static bool ContainsText(Control control,string text)
+        {return control.Text==text || control.Controls.Cast<Control>().Any(child=>ContainsText(child,text));}
+    }
+}

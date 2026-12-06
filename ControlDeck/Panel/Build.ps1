@@ -5,6 +5,9 @@ if (Get-Process -Name DolphinPanel -ErrorAction SilentlyContinue | Where-Object 
 $buildFile = Join-Path $PSScriptRoot $(if($Stage){'DolphinPanel.next.exe'}else{'DolphinPanel.exe'})
 $compileArgs = @('/nologo','/target:winexe',('/out:' + $buildFile),'/reference:System.Windows.Forms.dll','/reference:System.Drawing.dll','/reference:System.Web.Extensions.dll',(Join-Path $PSScriptRoot 'DolphinPanel.cs'),(Join-Path $PSScriptRoot 'DeckDesign.cs'),(Join-Path $PSScriptRoot 'FunTools.cs'),(Join-Path $PSScriptRoot 'FunLab.cs'))
 $compileArgs += Join-Path $PSScriptRoot 'ControlDeck.cs'
+$compileArgs += Join-Path $PSScriptRoot 'PanelTheme.cs'
+$compileArgs += Join-Path $PSScriptRoot 'LibraryCache.cs'
+$compileArgs += Join-Path $PSScriptRoot 'PanelChecks.cs'
 $iconPath = Join-Path $PSScriptRoot 'Assets\original-dolphin.ico'
 if (Test-Path -LiteralPath $iconPath) { $compileArgs += '/win32icon:' + $iconPath }
 & $compiler @compileArgs
@@ -19,3 +22,6 @@ $labCheck = Start-Process -FilePath $buildFile -ArgumentList '--fun-lab-test' -W
 if ($labCheck.ExitCode -ne 0) { Get-Content -LiteralPath (Join-Path $PSScriptRoot 'panel.log') -Tail 15; throw 'Fun-lab self-test failed. See panel.log.' }
 Get-Content -LiteralPath (Join-Path $PSScriptRoot 'fun-lab-test-result.json')
 if($Stage){Write-Output ('Built update: '+$buildFile)}
+$uiCheck = Start-Process -FilePath $buildFile -ArgumentList '--ui-check' -WindowStyle Hidden -Wait -PassThru
+if($uiCheck.ExitCode -ne 0){Get-Content -LiteralPath (Join-Path $PSScriptRoot 'panel.log') -Tail 15;throw 'Panel rendering check failed.'}
+Get-Content -LiteralPath (Join-Path $PSScriptRoot 'ui-check-result.json')
