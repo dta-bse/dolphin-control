@@ -10,12 +10,12 @@ if (Test-Path -LiteralPath $iconPath) { $compileArgs += '/win32icon:' + $iconPat
 & $compiler @compileArgs
 if ($LASTEXITCODE -ne 0) { throw 'Compilation failed.' }
 $check = Start-Process -FilePath $buildFile -ArgumentList '--self-test' -WindowStyle Hidden -Wait -PassThru
-if ($check.ExitCode -ne 0) { throw 'Self-test failed. See panel.log.' }
+if ($check.ExitCode -ne 0) { Get-Content -LiteralPath (Join-Path $PSScriptRoot 'panel.log') -Tail 15; throw 'Self-test failed. See panel.log.' }
 Get-Content -LiteralPath (Join-Path $PSScriptRoot 'self-test-result.json')
 $funCheck = Start-Process -FilePath $buildFile -ArgumentList '--fun-self-test' -WindowStyle Hidden -Wait -PassThru
-if ($funCheck.ExitCode -ne 0) { throw 'Fun-controls self-test failed. See panel.log.' }
+if ($funCheck.ExitCode -ne 0) { Get-Content -LiteralPath (Join-Path $PSScriptRoot 'panel.log') -Tail 15; throw 'Fun-controls self-test failed. See panel.log.' }
 Get-Content -LiteralPath (Join-Path $PSScriptRoot 'fun-test-result.json')
 $labCheck = Start-Process -FilePath $buildFile -ArgumentList '--fun-lab-test' -WindowStyle Hidden -Wait -PassThru
-if ($labCheck.ExitCode -ne 0) { throw 'Fun-lab self-test failed. See panel.log.' }
+if ($labCheck.ExitCode -ne 0) { Get-Content -LiteralPath (Join-Path $PSScriptRoot 'panel.log') -Tail 15; throw 'Fun-lab self-test failed. See panel.log.' }
 Get-Content -LiteralPath (Join-Path $PSScriptRoot 'fun-lab-test-result.json')
 if($Stage){Write-Output ('Built update: '+$buildFile)}

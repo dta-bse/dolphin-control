@@ -74,7 +74,7 @@ async function call(name, args = {}) {
   if (!methods[args.action]) throw new Error('Unknown action.');
   return bridge.call(...methods[args.action]);
 }
-const server = new Server({ name: 'dolphin-control', version: '0.1.0' }, { capabilities: { tools: {} } });
+const server = new Server({ name: 'dolphin-control', version: '0.1.1' }, { capabilities: { tools: {} } });
 server.setRequestHandler(ListToolsRequestSchema, async () => ({ tools }));
 server.setRequestHandler(CallToolRequestSchema, async request => {
   try { return { content: [{ type: 'text', text: JSON.stringify(await call(request.params.name, request.params.arguments)) }] }; }

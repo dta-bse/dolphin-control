@@ -242,6 +242,7 @@ namespace DolphinPanel
                 foreach(string file in Walk(sub)) yield return file;
             }
         }
+        internal static Func<string,string> TestHeaderReader;
         static string Header(string path)
         {
             var start=new ProcessStartInfo(System.IO.Path.Combine(Store.Root,"Dolphin-x64","DolphinTool.exe"),"header -j -i \""+path+"\"") {UseShellExecute=false,CreateNoWindow=true,RedirectStandardOutput=true,RedirectStandardError=true};
@@ -266,7 +267,7 @@ namespace DolphinPanel
                 if(!System.IO.Path.IsPathRooted(actual)) actual=System.IO.Path.GetFullPath(System.IO.Path.Combine(System.IO.Path.GetDirectoryName(path),actual));
                 if(descriptor.ContainsKey("display-name")) title=Convert.ToString(descriptor["display-name"]);
             }
-            var header=Store.Json.Deserialize<Dictionary<string,object>>(Header(actual));
+            var header=Store.Json.Deserialize<Dictionary<string,object>>(TestHeaderReader==null?Header(actual):TestHeaderReader(actual));
             string id=Convert.ToString(header["game_id"]),name=Convert.ToString(header["internal_name"]);
             if(!Regex.IsMatch(id,"^[A-Z0-9]{6}$")) return null;
             if(title==null)
@@ -304,6 +305,10 @@ namespace DolphinPanel
             int count; if(!Int32.TryParse(ini.Get("General","ISOPaths","0"),out count)) count=0;
             for(int i=0;i<count;i++) { string dir=ini.Get("General","ISOPath"+i,""); if(Directory.Exists(dir)) folders.Add(System.IO.Path.GetFullPath(dir)); }
             folders.Add(System.IO.Path.Combine(Store.Root,"ROMS"));
+            return ScanFolders(folders);
+        }
+        internal static List<Game> ScanFolders(IEnumerable<string> folders)
+        {
             var paths=new HashSet<string>(StringComparer.OrdinalIgnoreCase); var games=new List<Game>();
             foreach(string dir in folders.Where(Directory.Exists))
             foreach(string file in Walk(dir))
@@ -675,8 +680,16 @@ namespace DolphinPanel
             var again=new Ini(temp);
             if(again.Get("Controls","WiimoteSource1","")!="1" || again.Get("Video_Settings","InternalResolution","")!="3" || !again.Lines[0].StartsWith("# keep") || again.Lines.Count(x=>x.StartsWith("WiimoteProfile1 ="))!=1)throw new Exception("INI preservation test failed");
             foreach(Template t in Store.Templates){var p=new Ini(System.IO.Path.Combine(Store.AppRoot,"Profiles",t.File));if(p.Section("Profile").Count<5)throw new Exception("Invalid template: "+t.Key);}
-            var games=Library.Scan();if(!games.Any(x=>x.Id=="GLME01") || !games.Any(x=>x.Id=="SMNE01") || games.Count(x=>x.Id=="RMGP01")<2)throw new Exception("Library / mod scan test failed");
-            if(games.Where(x=>!x.Missing).Select(x=>System.IO.Path.GetFullPath(x.Path).ToLowerInvariant()).Distinct().Count()!=games.Count(x=>!x.Missing))throw new Exception("Duplicate path normalization test failed");
+            // Synthetic metadata files exercise discovery and descriptor resolution without any games.
+            string fixtures=System.IO.Path.Combine(System.IO.Path.GetTempPath(),"DolphinMetadata-"+Guid.NewGuid().ToString("N"));Directory.CreateDirectory(fixtures);
+            var samples=new Dictionary<string,string>{{"Luigi.iso","GLME01"},{"Mario.rvz","SMNE01"},{"Galaxy.rvz","RMGP01"}};
+            foreach(var sample in samples)System.IO.File.WriteAllText(System.IO.Path.Combine(fixtures,sample.Key),Store.Json.Serialize(new {game_id=sample.Value,internal_name="Synthetic metadata fixture",revision=0}));
+            System.IO.File.WriteAllText(System.IO.Path.Combine(fixtures,"Galaxy mod.json"),Store.Json.Serialize(new Dictionary<string,object>{{"type","dolphin-game-mod-descriptor"},{"base-file","Galaxy.rvz"},{"display-name","Synthetic mod"}}));
+            List<Game> games;
+            try{Library.TestHeaderReader=System.IO.File.ReadAllText;games=Library.ScanFolders(new[]{fixtures,fixtures});}
+            finally{Library.TestHeaderReader=null;foreach(string file in Directory.GetFiles(fixtures))System.IO.File.Delete(file);Directory.Delete(fixtures);}
+            if(!games.Any(x=>x.Id=="GLME01") || !games.Any(x=>x.Id=="SMNE01") || games.Count(x=>x.Id=="RMGP01")!=2 || !games.Any(x=>x.Title=="Synthetic mod"))throw new Exception("Library / mod scan test failed");
+            if(games.Where(x=>x.Path!=null).Select(x=>System.IO.Path.GetFullPath(x.Path).ToLowerInvariant()).Distinct().Count()!=games.Count(x=>x.Path!=null))throw new Exception("Duplicate path normalization test failed");
             if(Store.Modes(games.First(x=>x.Id=="GLME01")).Count!=1 || Store.Modes(games.First(x=>x.Id=="RSPE01")).Count!=5 || Store.Modes(games.First(x=>x.Id=="RZTE01")).Count!=12)throw new Exception("Event routing test failed");
             System.IO.File.Delete(temp);
             Store.Atomic(System.IO.Path.Combine(Store.AppRoot,"self-test-result.json"),Store.Json.Serialize(new {Passed=true,Games=games.Count,Templates=Store.Templates.Count,Checks=new[]{"INI preserves unrelated settings and comments","duplicate keys removed","all templates exist","RVZ / ISO / mod-descriptor game discovery","GameCube single preset","Wii Sports 5 events","Resort 12 events"}}));

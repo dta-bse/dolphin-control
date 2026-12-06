@@ -1,4 +1,4 @@
-param([ValidatePattern('^v\d+\.\d+\.\d+([-.][a-zA-Z0-9.]+)?$')][string]$Tag='v0.1.0')
+param([ValidatePattern('^v\d+\.\d+\.\d+([-.][a-zA-Z0-9.]+)?$')][string]$Tag='v0.1.1')
 $ErrorActionPreference='Stop'
 $sourceRoot=Split-Path -Parent $PSScriptRoot
 $stage=Join-Path $PSScriptRoot ('staging\'+[Guid]::NewGuid().ToString('N'))
@@ -11,6 +11,7 @@ function Copy-AppFile([string]$Source,[string]$Relative) {
 }
 $binary=Join-Path $sourceRoot 'Binary\x64'
 Copy-AppFile (Join-Path $binary 'Dolphin.exe') 'Dolphin-x64\Dolphin.exe'
+Copy-AppFile (Join-Path $binary 'DolphinTool.exe') 'Dolphin-x64\DolphinTool.exe'
 [IO.File]::WriteAllText((Join-Path $stage 'Dolphin-x64\portable.txt'),'')
 foreach($file in Get-ChildItem -LiteralPath $binary -File -Filter '*.dll'){Copy-AppFile $file.FullName ('Dolphin-x64\'+$file.Name)}
 Copy-AppFile (Join-Path $binary 'qt.conf') 'Dolphin-x64\qt.conf'

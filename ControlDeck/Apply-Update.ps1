@@ -11,7 +11,9 @@ if ((Get-FileHash -LiteralPath $Package -Algorithm SHA256).Hash -ne $ExpectedSha
 $statusPath = Join-Path $rootPath 'ControlDeck\update-status.json'
 $staging = Join-Path $rootPath ('Updates\stage-'+[Guid]::NewGuid().ToString('N'))
 $backup = Join-Path $rootPath ('Backups\ControlDeck\'+(Get-Date -Format 'yyyyMMdd-HHmmss-fff'))
-$mutex = New-Object Threading.Mutex($false,'Local\DolphinControlUpdater')
+$mutexDigest=[Security.Cryptography.SHA256]::Create()
+try{$mutexKey=[BitConverter]::ToString($mutexDigest.ComputeHash([Text.Encoding]::UTF8.GetBytes($rootPath.ToLowerInvariant()))).Replace('-','')}finally{$mutexDigest.Dispose()}
+$mutex = New-Object Threading.Mutex($false,('Local\DolphinControlUpdater-'+$mutexKey))
 $ownsMutex = $false
 $installed = New-Object Collections.Generic.List[object]
 function Write-Status([string]$State,[string]$Message) {
@@ -20,7 +22,7 @@ function Write-Status([string]$State,[string]$Message) {
 }
 function Safe-Destination([string]$Relative,[string]$Base) {
     if ($Relative -match '(^|/)(User|ROMS|NAND|StateSaves|Backups|Requests|CheatCatalog|covers)(/|$)' -or $Relative -match '\.(iso|rvz|wbfs|wad|gcz|gcm|wia|ciso|sav|raw|pem|key)$' -or $Relative -match '(^|/)(settings\.json|\.env[^/]*)$') { throw "Forbidden update entry: $Relative" }
-    if ($Relative -notmatch '^(Dolphin-x64/(Dolphin\.exe|[^/]+\.dll|qt\.conf|portable\.txt|Sys/.+|QtPlugins/.+\.dll|Licenses/.+)|Panel/(DolphinPanel\.exe|templates\.json|Profiles/[a-z0-9-]+\.ini|Assets/original-dolphin\.ico|Install-Shortcut\.ps1|FUN-CONTROLS\.txt)|ControlDeck/(version\.json|Update\.ps1|Apply-Update\.ps1|Install-MCP\.ps1|mcp/.+)|LICENSE\.txt)$') { throw "Unexpected update entry: $Relative" }
+    if ($Relative -notmatch '^(Dolphin-x64/(Dolphin(Tool)?\.exe|[^/]+\.dll|qt\.conf|portable\.txt|Sys/.+|QtPlugins/.+\.dll|Licenses/.+)|Panel/(DolphinPanel\.exe|templates\.json|Profiles/[a-z0-9-]+\.ini|Assets/original-dolphin\.ico|Install-Shortcut\.ps1|FUN-CONTROLS\.txt)|ControlDeck/(version\.json|Update\.ps1|Apply-Update\.ps1|Install-MCP\.ps1|mcp/.+)|LICENSE\.txt)$') { throw "Unexpected update entry: $Relative" }
     $resolved = [IO.Path]::GetFullPath((Join-Path $Base $Relative.Replace('/','\')))
     if (-not $resolved.StartsWith($Base.TrimEnd('\')+'\',[StringComparison]::OrdinalIgnoreCase)) { throw 'Update entry escapes the installation folder.' }
     $resolved
@@ -88,7 +90,7 @@ try {
         if ($file.Prior) { Copy-Item -LiteralPath (Join-Path $backup $file.Relative.Replace('/','\')) -Destination $file.Target -Force }
         elseif (Test-Path -LiteralPath $file.Target) { Remove-Item -LiteralPath $file.Target }
     }
-    Write-Status 'failed' $_.Exception.Message
+    if($ownsMutex){Write-Status 'failed' $_.Exception.Message}
     throw
 } finally {
     if ($ownsMutex) { $mutex.ReleaseMutex() }

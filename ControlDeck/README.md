@@ -28,10 +28,12 @@ Install Visual Studio 2022 Build Tools with C++ and Windows SDK 22621 or newer, 
 
 ```powershell
 .\ControlDeck\Build.ps1
-.\ControlDeck\Package.ps1 -Tag v0.1.0
+.\ControlDeck\Package.ps1 -Tag v0.1.1
 ```
 
 The package is assembled from clean build output and a strict app-file list. It never packages an installed `User` folder or game library. A tag push builds/tests on Windows and publishes a ZIP plus checksum manifest. GitHub automatically provides the corresponding source archive. Review `source_guard.py` before adding distributable assets.
+
+Tests use generated metadata fixtures in the temporary directory, never installed commercial games. Native checks also read a non-playable zero-filled header through the bundled DolphinTool. The tool is included so discovery and importing work on a fresh PC.
 
 To check the native endpoint without opening a desktop window, use a fresh temporary user directory, set `DOLPHIN_CONTROL_HEADLESS=1`, and explicitly preconfigure that test directory's Analytics PermissionAsked=True and Enabled=False. This is for development checks; it does not change the owner's preferences.
 

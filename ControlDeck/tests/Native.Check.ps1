@@ -3,6 +3,17 @@ $project=Split-Path -Parent $PSScriptRoot
 $sourceRoot=Split-Path -Parent $project
 $testRoot=Join-Path ([IO.Path]::GetTempPath()) ('DolphinNativeCheck-'+[Guid]::NewGuid().ToString('N'))
 $testUser=Join-Path $testRoot 'Dolphin-x64\User'
+$tool=Join-Path $sourceRoot 'Binary\x64\DolphinTool.exe'
+if(-not (Test-Path -LiteralPath $tool)){throw 'DolphinTool must be bundled for game discovery.'}
+[IO.Directory]::CreateDirectory($testRoot) | Out-Null
+$header=New-Object byte[] 65536
+[Text.Encoding]::ASCII.GetBytes('TEST01').CopyTo($header,0)
+$header[28]=0xC2;$header[29]=0x33;$header[30]=0x9F;$header[31]=0x3D
+[Text.Encoding]::ASCII.GetBytes('Synthetic metadata fixture').CopyTo($header,32)
+$fixture=Join-Path $testRoot 'synthetic-header.iso'
+[IO.File]::WriteAllBytes($fixture,$header)
+$metadata=& $tool header -j -i $fixture | ConvertFrom-Json
+if($LASTEXITCODE -ne 0 -or $metadata.game_id -ne 'TEST01'){throw 'Bundled DolphinTool metadata check failed.'}
 [IO.Directory]::CreateDirectory((Join-Path $testUser 'Config')) | Out-Null
 [IO.File]::WriteAllText((Join-Path $testUser 'Config\Dolphin.ini'),"[Analytics]`r`nPermissionAsked = True`r`nEnabled = False`r`n[AutoUpdate]`r`nUpdateTrack = `r`n")
 $start=New-Object Diagnostics.ProcessStartInfo
@@ -26,7 +37,7 @@ try {
     $task=$type.GetMethod('Call').Invoke($null,@('status',@{}))
     $status=$task.GetAwaiter().GetResult()
     if($status['state'] -ne 'stopped'){throw 'Panel native status check failed.'}
-    Write-Output 'PASS: native Dolphin MCP and C# panel clients, exact live speed, unlimited, controller reload, invalid-value rejection.'
+    Write-Output 'PASS: bundled DolphinTool synthetic metadata, native MCP and C# panel clients, exact live speed, unlimited, controller reload, invalid-value rejection.'
 } finally {
     if(-not $process.HasExited){Stop-Process -Id $process.Id}
     $process.Dispose()
