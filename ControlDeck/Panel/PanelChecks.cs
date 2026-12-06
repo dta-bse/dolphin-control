@@ -30,6 +30,14 @@ namespace DolphinPanel
                     using(var button=new DeckButton{Text="Bowling",Bounds=new Rectangle((int)(8*scale),(int)(8*scale),(int)(160*scale),(int)(38*scale)),Font=new Font("Segoe UI",9*scale)})
                     {
                         parent.Controls.Add(button);PanelTheme.Apply(parent);PrepareOffscreen(parent);
+                        using(var cardBitmap=new Bitmap(parent.Width,parent.Height))
+                        using(var graphics=Graphics.FromImage(cardBitmap))
+                        {
+                            graphics.Clear(Color.Magenta);
+                            typeof(DeckCard).GetMethod("OnPaint",BindingFlags.NonPublic|BindingFlags.Instance).Invoke(parent,new object[]{new PaintEventArgs(graphics,parent.ClientRectangle)});
+                            Color expectedFill=parent.Fill;
+                            if(cardBitmap.GetPixel(parent.Width/2,parent.Height/2).ToArgb()!=expectedFill.ToArgb())throw new Exception("Card did not repaint its complete background.");
+                        }
                         foreach(int state in new[]{0,1,2,3})
                         {
                             button.Primary=state==1;button.SelectedChip=state==2;button.Enabled=state!=3;
@@ -53,7 +61,7 @@ namespace DolphinPanel
                         {panel.DrawToBitmap(bitmap,new Rectangle(Point.Empty,bitmap.Size));bitmap.Save(Path.Combine(output,"panel-"+(dark?"dark":"light")+".png"),ImageFormat.Png);}
                     }
                 }
-                Store.Atomic(Path.Combine(Store.AppRoot,"ui-check-result.json"),Store.Json.Serialize(new {Passed=true,Checks=new[]{"opaque button corners at 100/125/150/200 percent", "normal/primary/selected/disabled controls", "Dolphin light/dark palettes", "removed brand subtitle"}}));
+                Store.Atomic(Path.Combine(Store.AppRoot,"ui-check-result.json"),Store.Json.Serialize(new {Passed=true,Checks=new[]{"opaque button corners at 100/125/150/200 percent", "normal/primary/selected/disabled controls", "complete card background repaint", "Dolphin light/dark palettes", "removed brand subtitle"}}));
             }
             finally{PanelTheme.TestDark=null;}
         }

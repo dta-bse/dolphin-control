@@ -83,6 +83,7 @@ namespace DolphinPanel
         protected override void OnPaintBackground(PaintEventArgs e){e.Graphics.Clear(Fill);}
         protected override void OnPaint(PaintEventArgs e)
         {
+            e.Graphics.Clear(Fill);
             using(var pen=new Pen(Border))e.Graphics.DrawRectangle(pen,0,0,Math.Max(0,Width-1),Math.Max(0,Height-1));
             base.OnPaint(e);
         }

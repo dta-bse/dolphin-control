@@ -30,7 +30,7 @@ Install Visual Studio 2022 Build Tools with C++ and Windows SDK 22621 or newer, 
 
 ```powershell
 .\ControlDeck\Build.ps1
-.\ControlDeck\Package.ps1 -Tag v0.1.3
+.\ControlDeck\Package.ps1 -Tag v0.1.4
 ```
 
 The package is assembled from clean build output and a strict app-file list. It never packages an installed `User` folder or game library. A tag push builds/tests on Windows and publishes a ZIP plus checksum manifest. GitHub automatically provides the corresponding source archive. Review `source_guard.py` before adding distributable assets.
