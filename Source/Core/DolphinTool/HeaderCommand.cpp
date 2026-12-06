@@ -96,6 +96,7 @@ int HeaderCommand(const std::vector<std::string>& args)
         json["revision"] = picojson::value((double)revision.value());
 
       json["game_id"] = picojson::value(volume->GetGameID());
+      json["is_wii"] = picojson::value(DiscIO::IsWii(volume->GetVolumeType()));
 
       if (const std::optional<u64> title_id = volume->GetTitleID())
         json["title_id"] = picojson::value((double)title_id.value());
