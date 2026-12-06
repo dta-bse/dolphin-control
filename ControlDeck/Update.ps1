@@ -10,7 +10,11 @@ function Get-Release {
     foreach ($asset in @($archive[0],$checksum[0])) {
         if (-not $asset.browser_download_url.StartsWith("https://github.com/$repo/releases/download/",[StringComparison]::Ordinal)) { throw 'Unexpected release download location.' }
     }
-    $manifest = Invoke-RestMethod -Uri $checksum[0].browser_download_url
+    $client=New-Object Net.WebClient
+    try {
+        $manifestText=[Text.Encoding]::UTF8.GetString($client.DownloadData($checksum[0].browser_download_url)).TrimStart([char]0xFEFF)
+        $manifest=$manifestText | ConvertFrom-Json
+    } finally {$client.Dispose()}
     if ($manifest.tag -ne $release.tag_name -or $manifest.sha256 -notmatch '^[a-fA-F0-9]{64}$') { throw 'Invalid release manifest.' }
     [PSCustomObject]@{Tag=$release.tag_name;Url=$archive[0].browser_download_url;SHA256=$manifest.sha256;Page=$release.html_url}
 }
