@@ -10,7 +10,7 @@ The installation layout is `C:\Dolphin\Dolphin-x64`, `C:\Dolphin\Panel`, and `C:
 
 - **Admin panel:** toolbar button in Dolphin, Start menu, or **Ctrl+Alt+D**. The shortcut launches the panel even when it is closed. Pressing it with the panel in front hides it; pressing from a game brings it forward.
 - **Update:** toolbar or panel button. Downloads from this repository's GitHub releases, checks SHA-256, waits for Dolphin and the panel to close, and backs up replaced application files. It preserves games, saves, textures, personal settings and custom presets. The upstream auto-updater is disabled for this build so it cannot replace the custom bridge.
-- **MCP:** `powershell -File C:\Dolphin\ControlDeck\Install-MCP.ps1`. Requires Node 22+ and Codex CLI. Existing Codex/Aries chats may require refreshing their MCP connection or a new chat. Registration does not make tools appear retroactively in every chat.
+- **MCP:** click **Connect Codex** in the panel, or run `powershell -File C:\Dolphin\ControlDeck\Install-MCP.ps1`. Requires Node 22+ and Codex CLI. Existing Codex/Aries chats may require refreshing their MCP connection or a new chat. Registration does not make tools appear retroactively in every chat.
 
 MCP tools: `dolphin_status`, `dolphin_library`, `dolphin_set_mode`, `dolphin_control`, `dolphin_game_settings`, `dolphin_open_panel`.
 

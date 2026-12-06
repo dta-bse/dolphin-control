@@ -23,4 +23,5 @@ try {
     python (Join-Path $PSScriptRoot 'source_guard.py')
     if($LASTEXITCODE -ne 0){throw 'Source-only guard failed.'}
     & (Join-Path $PSScriptRoot 'tests\Update.Tests.ps1')
+    if(Test-Path -LiteralPath (Join-Path $sourceRoot 'Binary\x64\Dolphin.exe')) { & (Join-Path $PSScriptRoot 'tests\Native.Check.ps1') }
 } finally {Pop-Location}

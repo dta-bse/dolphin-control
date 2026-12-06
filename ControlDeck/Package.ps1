@@ -11,6 +11,7 @@ function Copy-AppFile([string]$Source,[string]$Relative) {
 }
 $binary=Join-Path $sourceRoot 'Binary\x64'
 Copy-AppFile (Join-Path $binary 'Dolphin.exe') 'Dolphin-x64\Dolphin.exe'
+[IO.File]::WriteAllText((Join-Path $stage 'Dolphin-x64\portable.txt'),'')
 foreach($file in Get-ChildItem -LiteralPath $binary -File -Filter '*.dll'){Copy-AppFile $file.FullName ('Dolphin-x64\'+$file.Name)}
 Copy-AppFile (Join-Path $binary 'qt.conf') 'Dolphin-x64\qt.conf'
 foreach($folder in @('QtPlugins')) {
@@ -23,7 +24,7 @@ $templates=Get-Content -LiteralPath (Join-Path $PSScriptRoot 'Panel\templates.js
 foreach($template in $templates){Copy-AppFile (Join-Path $PSScriptRoot ('Panel\Profiles\'+$template.File)) ('Panel\Profiles\'+$template.File)}
 Copy-AppFile (Join-Path $PSScriptRoot 'Panel\Assets\original-dolphin.ico') 'Panel\Assets\original-dolphin.ico'
 foreach($name in @('Update.ps1','Apply-Update.ps1','Install-MCP.ps1')){Copy-AppFile (Join-Path $PSScriptRoot $name) ('ControlDeck\'+$name)}
-foreach($name in @('package.json','package-lock.json','server.mjs','bridge.mjs')){Copy-AppFile (Join-Path $PSScriptRoot ('mcp\'+$name)) ('ControlDeck\mcp\'+$name)}
+foreach($name in @('package.json','package-lock.json','server.mjs','bridge.mjs','check.mjs')){Copy-AppFile (Join-Path $PSScriptRoot ('mcp\'+$name)) ('ControlDeck\mcp\'+$name)}
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'mcp\node_modules') -Destination (Join-Path $stage 'ControlDeck\mcp\node_modules') -Recurse
 @{tag=$Tag;base='Dolphin 2509';source="https://github.com/dta-bse/dolphin-control/tree/$Tag"} | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $stage 'ControlDeck\version.json') -Encoding UTF8
 $zip=Join-Path $dist 'dolphin-control-win-x64.zip'

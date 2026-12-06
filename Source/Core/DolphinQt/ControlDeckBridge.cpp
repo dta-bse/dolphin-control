@@ -13,7 +13,7 @@
 #include <utility>
 
 #ifdef _WIN32
-#include "Common/Windows.h"
+#include <windows.h>
 #include <sddl.h>
 #endif
 
@@ -28,7 +28,7 @@ bool WriteJson(const QString& path, const QJsonObject& object)
   file.write(QJsonDocument(object).toJson(QJsonDocument::Compact));
   return file.commit();
 }
-}
+}  // namespace
 
 ControlDeckBridge::ControlDeckBridge(QObject* parent, const QString& config_dir, Handler handler)
     : QObject(parent), m_handler(std::move(handler))
@@ -38,11 +38,13 @@ ControlDeckBridge::ControlDeckBridge(QObject* parent, const QString& config_dir,
     return;
 #ifdef _WIN32
   PSECURITY_DESCRIPTOR descriptor = nullptr;
-  if (!ConvertStringSecurityDescriptorToSecurityDescriptorW(
-          L"D:P(A;OICI;FA;;;OW)(A;OICI;FA;;;SY)", SDDL_REVISION_1, &descriptor, nullptr))
+  if (!ConvertStringSecurityDescriptorToSecurityDescriptorW(L"D:P(A;OICI;FA;;;OW)(A;OICI;FA;;;SY)",
+                                                            SDDL_REVISION_1, &descriptor, nullptr))
     return;
-  const bool secured = SetFileSecurityW(reinterpret_cast<LPCWSTR>(m_directory.utf16()),
-      DACL_SECURITY_INFORMATION | PROTECTED_DACL_SECURITY_INFORMATION, descriptor) != FALSE;
+  const bool secured =
+      SetFileSecurityW(reinterpret_cast<LPCWSTR>(m_directory.utf16()),
+                       DACL_SECURITY_INFORMATION | PROTECTED_DACL_SECURITY_INFORMATION,
+                       descriptor) != FALSE;
   LocalFree(descriptor);
   if (!secured)
     return;
@@ -66,8 +68,10 @@ ControlDeckBridge::ControlDeckBridge(QObject* parent, const QString& config_dir,
     return;
 
   connect(&m_timer, &QTimer::timeout, this, [this] {
-    const auto files = QDir(m_directory).entryInfoList(
-        {QStringLiteral("*.request.json"), QStringLiteral("*.response.json")}, QDir::Files, QDir::Time);
+    const auto files =
+        QDir(m_directory)
+            .entryInfoList({QStringLiteral("*.request.json"), QStringLiteral("*.response.json")},
+                           QDir::Files, QDir::Time);
     int handled = 0;
     for (const auto& info : files)
     {
@@ -97,8 +101,8 @@ ControlDeckBridge::ControlDeckBridge(QObject* parent, const QString& config_dir,
         reply = m_handler(request.value(QStringLiteral("method")).toString(),
                           request.value(QStringLiteral("params")).toObject());
       reply.insert(QStringLiteral("id"), request.value(QStringLiteral("id")));
-      const auto response = info.absoluteFilePath().left(info.absoluteFilePath().size() - 13) +
-                            QStringLiteral(".response.json");
+      const QString response = info.absoluteFilePath().left(info.absoluteFilePath().size() - 13) +
+                               QStringLiteral(".response.json");
       WriteJson(response, reply);
     }
   });
@@ -109,16 +113,19 @@ ControlDeckBridge::~ControlDeckBridge()
 {
   m_timer.stop();
   QFile endpoint(m_endpoint_path);
-  if (endpoint.open(QIODevice::ReadOnly) &&
-      QJsonDocument::fromJson(endpoint.readAll()).object().value(QStringLiteral("token")).toString() ==
-          m_token)
+  if (endpoint.open(QIODevice::ReadOnly) && QJsonDocument::fromJson(endpoint.readAll())
+                                                    .object()
+                                                    .value(QStringLiteral("token"))
+                                                    .toString() == m_token)
   {
     endpoint.close();
     endpoint.remove();
   }
   // This directory contains protocol files only, never emulator user data.
-  const auto files = QDir(m_directory).entryList(
-      {QStringLiteral("*.request.json"), QStringLiteral("*.response.json")}, QDir::Files);
+  const auto files =
+      QDir(m_directory)
+          .entryList({QStringLiteral("*.request.json"), QStringLiteral("*.response.json")},
+                     QDir::Files);
   for (const auto& file : files)
     QFile::remove(QDir(m_directory).filePath(file));
   QDir().rmdir(m_directory);

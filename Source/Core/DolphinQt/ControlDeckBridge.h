@@ -2,11 +2,11 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #pragma once
 
-#include <functional>
 #include <QJsonObject>
 #include <QObject>
 #include <QString>
 #include <QTimer>
+#include <functional>
 
 // Local, per-user RPC. Requests run on the owning Qt thread, never through input injection.
 class ControlDeckBridge final : public QObject

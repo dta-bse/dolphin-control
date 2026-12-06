@@ -146,7 +146,8 @@ namespace DolphinPanel
             ButtonAt(left,"Refresh",180,702,82,39,async delegate{await Scan();},false);
             ButtonAt(left,"Parsec",20,753,152,39,delegate{OpenParsec();},false);
             ButtonAt(left,"Update",180,753,82,39,delegate{OpenDeckUpdater();},false);
-            LabelAt(left,"Ctrl + Alt + D   show / hide",27,815,235,23,9,Color.FromArgb(109,131,159));
+            ButtonAt(left,"Connect Codex",20,807,133,29,async delegate{await ConnectMcp();},false);
+            LabelAt(left,"Ctrl + Alt + D",166,812,110,23,8,Color.FromArgb(109,131,159));
             var hero=Card(this,306,23,868,198,true);
             eyebrow=LabelAt(hero,"WII  /  YOUR LIBRARY",25,19,620,22,8,Color.FromArgb(139,196,242));
             heading=LabelAt(hero,"Choose your next game",24,49,663,64,24,Color.White);heading.Font=new Font("Segoe UI Semibold",24);
@@ -186,7 +187,7 @@ namespace DolphinPanel
             mode.SelectedIndexChanged+=async delegate{if(!loading)await SelectionChanged(true);};
             players.SelectedIndexChanged+=async delegate{if(!loading)await SelectionChanged(false);};
             layout.SelectedIndexChanged+=async delegate{if(!loading)await LayoutChanged();};
-            Shown+=async delegate{FitToScreen();await Scan();};
+            Shown+=async delegate{FitToScreen();RefreshShellShortcut();await Scan();};
             FormClosed+=delegate{Store.Save();foreach(var image in coverImages.Values)image.Dispose();};
             poll=new System.Windows.Forms.Timer{Interval=1500};poll.Tick+=delegate{UpdateRuntime();};poll.Start();
         }

@@ -16,11 +16,11 @@ $ownsMutex = $false
 $installed = New-Object Collections.Generic.List[object]
 function Write-Status([string]$State,[string]$Message) {
     [IO.Directory]::CreateDirectory((Split-Path -Parent $statusPath)) | Out-Null
-    @{state=$State;message=$Message;time=[DateTime]::UtcNow.ToString('o')} | ConvertTo-Json | Set-Content -LiteralPath $statusPath -Encoding UTF8
+    @{state=$State;message=$Message;worker=$PID;time=[DateTime]::UtcNow.ToString('o')} | ConvertTo-Json | Set-Content -LiteralPath $statusPath -Encoding UTF8
 }
 function Safe-Destination([string]$Relative,[string]$Base) {
     if ($Relative -match '(^|/)(User|ROMS|NAND|StateSaves|Backups|Requests|CheatCatalog|covers)(/|$)' -or $Relative -match '\.(iso|rvz|wbfs|wad|gcz|gcm|wia|ciso|sav|raw|pem|key)$' -or $Relative -match '(^|/)(settings\.json|\.env[^/]*)$') { throw "Forbidden update entry: $Relative" }
-    if ($Relative -notmatch '^(Dolphin-x64/(Dolphin\.exe|[^/]+\.dll|qt\.conf|Sys/.+|QtPlugins/.+\.dll|Licenses/.+)|Panel/(DolphinPanel\.exe|templates\.json|Profiles/[a-z0-9-]+\.ini|Assets/original-dolphin\.ico|Install-Shortcut\.ps1|FUN-CONTROLS\.txt)|ControlDeck/(version\.json|Update\.ps1|Apply-Update\.ps1|Install-MCP\.ps1|mcp/.+)|LICENSE\.txt)$') { throw "Unexpected update entry: $Relative" }
+    if ($Relative -notmatch '^(Dolphin-x64/(Dolphin\.exe|[^/]+\.dll|qt\.conf|portable\.txt|Sys/.+|QtPlugins/.+\.dll|Licenses/.+)|Panel/(DolphinPanel\.exe|templates\.json|Profiles/[a-z0-9-]+\.ini|Assets/original-dolphin\.ico|Install-Shortcut\.ps1|FUN-CONTROLS\.txt)|ControlDeck/(version\.json|Update\.ps1|Apply-Update\.ps1|Install-MCP\.ps1|mcp/.+)|LICENSE\.txt)$') { throw "Unexpected update entry: $Relative" }
     $resolved = [IO.Path]::GetFullPath((Join-Path $Base $Relative.Replace('/','\')))
     if (-not $resolved.StartsWith($Base.TrimEnd('\')+'\',[StringComparison]::OrdinalIgnoreCase)) { throw 'Update entry escapes the installation folder.' }
     $resolved

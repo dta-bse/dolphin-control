@@ -33,6 +33,13 @@ $action.Add_Click({
     $action.Enabled=$false
     try {
         if ($null -eq $script:available) {
+            $pendingPath=Join-Path $Root 'ControlDeck\update-status.json'
+            if(Test-Path -LiteralPath $pendingPath) {
+                $pending=Get-Content -LiteralPath $pendingPath -Raw | ConvertFrom-Json
+                if($pending.state -in @('waiting','installing') -and (Get-Process -Id $pending.worker -ErrorAction SilentlyContinue)) {
+                    $status.Text=$pending.message;$action.Text='Update already queued';return
+                }
+            }
             $status.Text='Checking your GitHub releases...';$form.Refresh()
             $script:available=Get-Release
             $current='not installed'

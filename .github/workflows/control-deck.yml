@@ -48,4 +48,9 @@ jobs:
       - name: Publish verified app release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --title "Dolphin Control $GITHUB_REF_NAME" --generate-notes release/*
+        run: |
+          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release already published; keeping its verified assets."
+          else
+            gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --title "Dolphin Control $GITHUB_REF_NAME" --generate-notes release/*
+          fi

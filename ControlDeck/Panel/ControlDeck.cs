@@ -66,6 +66,28 @@ namespace DolphinPanel
     }
     public sealed partial class PanelForm
     {
+        async Task ConnectMcp()
+        {
+            string script=Path.Combine(Store.Root,"ControlDeck","Install-MCP.ps1");
+            try
+            {
+                if(!File.Exists(script))throw new Exception("Install the Control Deck companion files first.");
+                status.Text="Connecting Dolphin tools to Codex...";
+                using(var process=new Process())
+                {
+                    process.StartInfo=new ProcessStartInfo("powershell.exe","-NoProfile -ExecutionPolicy Bypass -File \""+script+"\" -Root \""+Store.Root+"\""){UseShellExecute=false,CreateNoWindow=true,RedirectStandardOutput=true,RedirectStandardError=true};
+                    process.Start();var output=process.StandardOutput.ReadToEndAsync();var errors=process.StandardError.ReadToEndAsync();
+                    await Task.Run(()=>process.WaitForExit());await output;string error=await errors;
+                    if(process.ExitCode!=0)throw new Exception(error);
+                }
+                status.Text="Dolphin MCP connected. Refresh the MCP connection in Codex, or start a new chat.";
+            }catch(Exception ex){status.Text=ex.Message;}
+        }
+        static void RefreshShellShortcut()
+        {
+            string script=Path.Combine(Store.AppRoot,"Install-Shortcut.ps1");
+            if(File.Exists(script))Process.Start(new ProcessStartInfo("powershell.exe","-NoProfile -ExecutionPolicy Bypass -File \""+script+"\""){UseShellExecute=false,CreateNoWindow=true});
+        }
         void OpenDeckUpdater()
         {
             string script=Path.Combine(Store.Root,"ControlDeck","Update.ps1");

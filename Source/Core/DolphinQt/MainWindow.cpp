@@ -45,6 +45,7 @@
 #include "Core/CommonTitles.h"
 #include "Core/Config/AchievementSettings.h"
 #include "Core/Config/FreeLookSettings.h"
+#include "Core/ConfigManager.h"
 #include "Core/Config/MainSettings.h"
 #include "Core/Config/NetplaySettings.h"
 #include "Core/Config/UISettings.h"
@@ -255,7 +256,6 @@ MainWindow::MainWindow(Core::System& system, std::unique_ptr<BootParameters> boo
   }
 
   InitControllers();
-  InitControlDeck();
   ConnectHotkeys();
 
 #if QT_VERSION >= QT_VERSION_CHECK(6, 5, 0)
@@ -351,6 +351,7 @@ MainWindow::MainWindow(Core::System& system, std::unique_ptr<BootParameters> boo
     StartGame(std::move(m_pending_boot));
     m_pending_boot.reset();
   }
+  QTimer::singleShot(0, this, [this] { InitControlDeck(); });
 }
 
 MainWindow::~MainWindow()
@@ -393,125 +394,141 @@ MainWindow::~MainWindow()
 
 void MainWindow::InitControlDeck()
 {
-  const auto root = QDir(QCoreApplication::applicationDirPath()).absoluteFilePath(QStringLiteral(".."));
+  const auto root =
+      QDir(QCoreApplication::applicationDirPath()).absoluteFilePath(QStringLiteral(".."));
   m_tool_bar->addSeparator();
-  auto* admin = m_tool_bar->addAction(style()->standardIcon(QStyle::SP_ComputerIcon), tr("Admin panel"));
+  auto* admin =
+      m_tool_bar->addAction(style()->standardIcon(QStyle::SP_ComputerIcon), tr("Admin panel"));
   admin->setToolTip(tr("Game presets, controller tuning, and fun controls"));
   connect(admin, &QAction::triggered, this, [this, root] {
     const auto panel = QDir(root).filePath(QStringLiteral("Panel/DolphinPanel.exe"));
     if (!QProcess::startDetached(panel, {}))
-      QMessageBox::warning(this, tr("Admin panel"), tr("Install the Control Deck companion panel first."));
+      QMessageBox::warning(this, tr("Admin panel"),
+                           tr("Install the Control Deck companion panel first."));
   });
-  auto* update = m_tool_bar->addAction(style()->standardIcon(QStyle::SP_BrowserReload), tr("Update"));
+  auto* update =
+      m_tool_bar->addAction(style()->standardIcon(QStyle::SP_BrowserReload), tr("Update"));
   update->setToolTip(tr("Check Dolphin Control releases; your games and saves stay on this PC"));
   connect(update, &QAction::triggered, this, [this, root] {
     const auto script = QDir(root).filePath(QStringLiteral("ControlDeck/Update.ps1"));
     if (!QFileInfo::exists(script) ||
         !QProcess::startDetached(QStringLiteral("powershell.exe"),
-                                 {QStringLiteral("-NoProfile"), QStringLiteral("-WindowStyle"), QStringLiteral("Hidden"), QStringLiteral("-ExecutionPolicy"),
+                                 {QStringLiteral("-NoProfile"), QStringLiteral("-WindowStyle"),
+                                  QStringLiteral("Hidden"), QStringLiteral("-ExecutionPolicy"),
                                   QStringLiteral("Bypass"), QStringLiteral("-File"), script,
                                   QStringLiteral("-Root"), root, QStringLiteral("-Interactive")}))
       QMessageBox::warning(this, tr("Update"), tr("Install the Control Deck updater first."));
   });
 
-  m_control_deck = new ControlDeckBridge(this, QString::fromStdString(File::GetUserPath(D_CONFIG_IDX)),
+  m_control_deck = new ControlDeckBridge(
+      this, QString::fromStdString(File::GetUserPath(D_CONFIG_IDX)),
       [this](const QString& method, const QJsonObject& params) -> QJsonObject {
-    const auto state = Core::GetState(m_system);
-    const bool running = state == Core::State::Running || state == Core::State::Paused;
-    const auto ok = [](const QJsonValue& value) -> QJsonObject {
-      return {{QStringLiteral("result"), value}};
-    };
-    const auto error = [](const QString& message) -> QJsonObject {
-      return {{QStringLiteral("error"), message}};
-    };
-    if (method == QStringLiteral("status"))
-      return ok(QJsonObject{{QStringLiteral("bridge_version"), 1},
-                           {QStringLiteral("state"), running ? (state == Core::State::Paused ?
-                               QStringLiteral("paused") : QStringLiteral("running")) : QStringLiteral("stopped")},
-                           {QStringLiteral("game_id"), QString::fromStdString(SConfig::GetInstance().GetGameID())},
-                           {QStringLiteral("speed"), Config::Get(Config::MAIN_EMULATION_SPEED)}});
-    if (method == QStringLiteral("library"))
-    {
-      QJsonArray games;
-      const auto& model = m_game_list->GetGameListModel();
-      for (int i = 0; i < model.rowCount(); ++i)
-      {
-        const auto game = model.GetGameFile(i);
-        games.append(QJsonObject{{QStringLiteral("id"), QString::fromStdString(game->GetGameID())},
-                                 {QStringLiteral("title"), QString::fromStdString(game->GetLongName())},
-                                 {QStringLiteral("path"), QString::fromStdString(game->GetFilePath())}});
-      }
-      return ok(games);
-    }
-    if (method == QStringLiteral("speed_set"))
-    {
-      const auto value = params.value(QStringLiteral("speed"));
-      const double speed = value.toDouble(-1);
-      if (!value.isDouble() || !std::isfinite(speed) || (speed != 0 && (speed < 0.05 || speed > 1000)))
-        return error(QStringLiteral("Speed must be 0 (unlimited), or 0.05 through 1000"));
-      Config::SetCurrent(Config::MAIN_EMULATION_SPEED, static_cast<float>(speed));
-      return ok(QJsonObject{{QStringLiteral("speed"), speed}, {QStringLiteral("applied"), QStringLiteral("live")}});
-    }
-    if (method == QStringLiteral("controls_reload"))
-    {
-      Wiimote::LoadConfig();
-      Pad::LoadConfig();
-      return ok(QStringLiteral("Controller profiles reloaded directly"));
-    }
-    if (method == QStringLiteral("launch"))
-    {
-      if (state != Core::State::Uninitialized)
-        return error(QStringLiteral("Stop the current game before launching another"));
-      const auto path = params.value(QStringLiteral("path")).toString().toStdString();
-      const auto game = m_game_list->FindGame(path);
-      if (!game)
-        return error(QStringLiteral("Game must already be in the Dolphin library"));
-      ScanForSecondDiscAndStartGame(*game);
-      return ok(QStringLiteral("Launch requested"));
-    }
-    if (!running)
-      return error(QStringLiteral("Launch a game first"));
-    if (method == QStringLiteral("screenshot"))
-    {
-      ScreenShot();
-      return ok(QStringLiteral("Screenshot requested"));
-    }
-    if (method == QStringLiteral("mute_toggle"))
-    {
-      Config::SetCurrent(Config::MAIN_AUDIO_MUTED, !Config::Get(Config::MAIN_AUDIO_MUTED));
-      return ok(Config::Get(Config::MAIN_AUDIO_MUTED));
-    }
-    if (method == QStringLiteral("freelook_toggle"))
-    {
-      Config::SetCurrent(Config::FREE_LOOK_ENABLED, !Config::Get(Config::FREE_LOOK_ENABLED));
-      return ok(Config::Get(Config::FREE_LOOK_ENABLED));
-    }
-    if (method == QStringLiteral("paused_set"))
-    {
-      if (!params.value(QStringLiteral("paused")).isBool())
-        return error(QStringLiteral("paused must be a boolean"));
-      Core::SetState(m_system, params.value(QStringLiteral("paused")).toBool() ? Core::State::Paused : Core::State::Running);
-      return ok(QStringLiteral("Pause state applied"));
-    }
-    if (method == QStringLiteral("stop"))
-    {
-      RequestStop();
-      return ok(QStringLiteral("Stop requested; Dolphin may ask to confirm"));
-    }
-    if (method == QStringLiteral("savestate_save") || method == QStringLiteral("savestate_load"))
-    {
-      const auto value = params.value(QStringLiteral("slot"));
-      const int slot = value.toInt(-1);
-      if (!value.isDouble() || value.toDouble() != slot || slot < 1 || slot > 10)
-        return error(QStringLiteral("Slot must be an integer from 1 to 10"));
-      if (method == QStringLiteral("savestate_save"))
-        StateSaveSlotAt(slot);
-      else
-        StateLoadSlotAt(slot);
-      return ok(QStringLiteral("Savestate operation requested"));
-    }
-    return error(QStringLiteral("Unknown method"));
-  });
+        const auto state = Core::GetState(m_system);
+        const bool running = state == Core::State::Running || state == Core::State::Paused;
+        const auto ok = [](const QJsonValue& value) -> QJsonObject {
+          return {{QStringLiteral("result"), value}};
+        };
+        const auto error = [](const QString& message) -> QJsonObject {
+          return {{QStringLiteral("error"), message}};
+        };
+        if (method == QStringLiteral("status"))
+          return ok(
+              QJsonObject{{QStringLiteral("bridge_version"), 1},
+                          {QStringLiteral("state"),
+                           running ? (state == Core::State::Paused ? QStringLiteral("paused") :
+                                                                     QStringLiteral("running")) :
+                                     QStringLiteral("stopped")},
+                          {QStringLiteral("game_id"),
+                           QString::fromStdString(SConfig::GetInstance().GetGameID())},
+                          {QStringLiteral("speed"), Config::Get(Config::MAIN_EMULATION_SPEED)}});
+        if (method == QStringLiteral("library"))
+        {
+          QJsonArray games;
+          const auto& model = m_game_list->GetGameListModel();
+          for (int i = 0; i < model.rowCount(QModelIndex{}); ++i)
+          {
+            const auto game = model.GetGameFile(i);
+            games.append(
+                QJsonObject{{QStringLiteral("id"), QString::fromStdString(game->GetGameID())},
+                            {QStringLiteral("title"), QString::fromStdString(game->GetLongName())},
+                            {QStringLiteral("path"), QString::fromStdString(game->GetFilePath())}});
+          }
+          return ok(games);
+        }
+        if (method == QStringLiteral("speed_set"))
+        {
+          const auto value = params.value(QStringLiteral("speed"));
+          const double speed = value.toDouble(-1);
+          if (!value.isDouble() || !std::isfinite(speed) ||
+              (speed != 0 && (speed < 0.05 || speed > 1000)))
+            return error(QStringLiteral("Speed must be 0 (unlimited), or 0.05 through 1000"));
+          Config::SetCurrent(Config::MAIN_EMULATION_SPEED, static_cast<float>(speed));
+          return ok(QJsonObject{{QStringLiteral("speed"), speed},
+                                {QStringLiteral("applied"), QStringLiteral("live")}});
+        }
+        if (method == QStringLiteral("controls_reload"))
+        {
+          Wiimote::LoadConfig();
+          Pad::LoadConfig();
+          return ok(QStringLiteral("Controller profiles reloaded directly"));
+        }
+        if (method == QStringLiteral("launch"))
+        {
+          if (state != Core::State::Uninitialized)
+            return error(QStringLiteral("Stop the current game before launching another"));
+          const auto path = params.value(QStringLiteral("path")).toString().toStdString();
+          const auto game = m_game_list->FindGame(path);
+          if (!game)
+            return error(QStringLiteral("Game must already be in the Dolphin library"));
+          ScanForSecondDiscAndStartGame(*game);
+          return ok(QStringLiteral("Launch requested"));
+        }
+        if (!running)
+          return error(QStringLiteral("Launch a game first"));
+        if (method == QStringLiteral("screenshot"))
+        {
+          ScreenShot();
+          return ok(QStringLiteral("Screenshot requested"));
+        }
+        if (method == QStringLiteral("mute_toggle"))
+        {
+          Config::SetCurrent(Config::MAIN_AUDIO_MUTED, !Config::Get(Config::MAIN_AUDIO_MUTED));
+          return ok(Config::Get(Config::MAIN_AUDIO_MUTED));
+        }
+        if (method == QStringLiteral("freelook_toggle"))
+        {
+          Config::SetCurrent(Config::FREE_LOOK_ENABLED, !Config::Get(Config::FREE_LOOK_ENABLED));
+          return ok(Config::Get(Config::FREE_LOOK_ENABLED));
+        }
+        if (method == QStringLiteral("paused_set"))
+        {
+          if (!params.value(QStringLiteral("paused")).isBool())
+            return error(QStringLiteral("paused must be a boolean"));
+          Core::SetState(m_system, params.value(QStringLiteral("paused")).toBool() ?
+                                       Core::State::Paused :
+                                       Core::State::Running);
+          return ok(QStringLiteral("Pause state applied"));
+        }
+        if (method == QStringLiteral("stop"))
+        {
+          RequestStop();
+          return ok(QStringLiteral("Stop requested; Dolphin may ask to confirm"));
+        }
+        if (method == QStringLiteral("savestate_save") ||
+            method == QStringLiteral("savestate_load"))
+        {
+          const auto value = params.value(QStringLiteral("slot"));
+          const int slot = value.toInt(-1);
+          if (!value.isDouble() || value.toDouble() != slot || slot < 1 || slot > 10)
+            return error(QStringLiteral("Slot must be an integer from 1 to 10"));
+          if (method == QStringLiteral("savestate_save"))
+            StateSaveSlotAt(slot);
+          else
+            StateLoadSlotAt(slot);
+          return ok(QStringLiteral("Savestate operation requested"));
+        }
+        return error(QStringLiteral("Unknown method"));
+      });
 }
 
 WindowSystemInfo MainWindow::GetWindowSystemInfo() const

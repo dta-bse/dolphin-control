@@ -10,3 +10,4 @@ if (-not (Test-Path -LiteralPath (Join-Path (Split-Path -Parent $entry) 'node_mo
 codex mcp add dolphin-control -- $node $entry --root $Root
 if ($LASTEXITCODE -ne 0) { throw 'Codex MCP registration failed.' }
 Write-Output 'Dolphin MCP registered. Existing chats may need their MCP connection refreshed or a new chat.'
+Write-Output ('Connection check: node "'+(Join-Path (Split-Path -Parent $entry) 'check.mjs')+'" --root "'+$Root+'"')
