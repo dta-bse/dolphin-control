@@ -2,7 +2,8 @@ param(
     [Parameter(Mandatory)][string]$Root,
     [Parameter(Mandatory)][string]$Package,
     [Parameter(Mandatory)][ValidatePattern('^[a-fA-F0-9]{64}$')][string]$ExpectedSha256,
-    [int]$WaitSeconds = 3600
+    [int]$WaitSeconds = 3600,
+    [switch]$ReopenPanel
 )
 $ErrorActionPreference = 'Stop'
 $rootPath = [IO.Path]::GetFullPath($Root).TrimEnd('\')
@@ -95,4 +96,8 @@ try {
 } finally {
     if ($ownsMutex) { $mutex.ReleaseMutex() }
     $mutex.Dispose()
+}
+if($ReopenPanel){
+    $panel=Join-Path $rootPath 'Panel\DolphinPanel.exe'
+    Start-Process -FilePath $panel -WorkingDirectory (Split-Path -Parent $panel)
 }

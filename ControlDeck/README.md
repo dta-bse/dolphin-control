@@ -22,7 +22,13 @@ The panel retains legacy user-clicked hotkey buttons for stock Dolphin and prefe
 
 Preset details: Resort bowling holds **RT**, right stick down then forward/up, with inverted spin and no Nunchuk. Player device assignments are remembered locally. NSMB uses **A jump**, **X run/grab**, **B/Y shake**, matching the earlier setup.
 
-The panel follows Dolphin's built-in light/dark setting and uses standard Windows controls. Game-header metadata is cached by file size, modification time and DolphinTool version. Unchanged discs are not reparsed on every open; deleted or modified files are checked during the next scan. This private metadata cache is excluded from Git and release packages.
+The panel reads the console family from DolphinTool and keeps custom controller mappings when migrating older presets. Visible games use Dolphin's local cover cache. Missing covers load from GameTDB in the background, with Dolphin's console icon available offline. Cover requests contain the game ID and region. The game metadata cache and downloaded covers stay on the PC.
+
+## Sync between PCs
+
+The open panel checks GitHub 15 seconds after launch and every 10 minutes. The sidebar shows the installed version and offers **Update now** when a newer release is ready. **Updates** also checks on demand and links to the release notes. Installation waits for the emulator and panel to close. Select **Reopen panel after installation** to return to the library afterward. Each release records its source commit in `ControlDeck/version.json`.
+
+To publish from a development PC, commit the intended source changes on `main` and run `.\ControlDeck\Publish.ps1`. It fetches changes from other PCs, rebases the local commits, and pushes the branch and next patch tag together. GitHub builds and tests that commit before making the download available. To bring a clean checkout up to date, run `git pull --ff-only` on `main`. Each PC keeps its own games, saves, and controller assignments.
 
 ## Build and release
 
@@ -30,7 +36,7 @@ Install Visual Studio 2022 Build Tools with C++ and Windows SDK 22621 or newer, 
 
 ```powershell
 .\ControlDeck\Build.ps1
-.\ControlDeck\Package.ps1 -Tag v0.1.4
+.\ControlDeck\Package.ps1 -Tag v0.1.5
 ```
 
 The package is assembled from clean build output and a strict app-file list. It never packages an installed `User` folder or game library. A tag push builds/tests on Windows and publishes a ZIP plus checksum manifest. GitHub automatically provides the corresponding source archive. Review `source_guard.py` before adding distributable assets.

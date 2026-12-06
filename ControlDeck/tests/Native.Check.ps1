@@ -13,7 +13,7 @@ $header[28]=0xC2;$header[29]=0x33;$header[30]=0x9F;$header[31]=0x3D
 $fixture=Join-Path $testRoot 'synthetic-header.iso'
 [IO.File]::WriteAllBytes($fixture,$header)
 $metadata=& $tool header -j -i $fixture | ConvertFrom-Json
-if($LASTEXITCODE -ne 0 -or $metadata.game_id -ne 'TEST01'){throw 'Bundled DolphinTool metadata check failed.'}
+if($LASTEXITCODE -ne 0 -or $metadata.game_id -ne 'TEST01' -or $metadata.is_wii -isnot [bool] -or $metadata.is_wii){throw 'Bundled DolphinTool metadata or console detection failed.'}
 [IO.Directory]::CreateDirectory((Join-Path $testUser 'Config')) | Out-Null
 [IO.File]::WriteAllText((Join-Path $testUser 'Config\Dolphin.ini'),"[Analytics]`r`nPermissionAsked = True`r`nEnabled = False`r`n[AutoUpdate]`r`nUpdateTrack = `r`n")
 $start=New-Object Diagnostics.ProcessStartInfo

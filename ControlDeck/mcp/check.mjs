@@ -13,5 +13,5 @@ try {
   const libraryResult = await client.callTool({ name: 'dolphin_library', arguments: {} });
   if (libraryResult.isError) throw new Error(libraryResult.content[0].text);
   const library = JSON.parse(libraryResult.content[0].text);
-  console.log(JSON.stringify({ mcp: 'connected', tools: tools.tools.map(t => t.name), dolphin: status, games: library.Games?.map(g => ({ id: g.Id, title: g.Title, mode: g.Mode, players: g.Players, devices: g.Devices })) }, null, 2));
+  console.log(JSON.stringify({ mcp: 'connected', tools: tools.tools.map(t => t.name), dolphin: status, games: library.Games?.map(g => ({ id: g.Id, title: g.Title, platform: g.Platform, mode: g.Mode, layout: g.Layout, players: g.Players, devices: g.Devices })) }, null, 2));
 } finally { await client.close(); }

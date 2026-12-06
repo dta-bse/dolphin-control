@@ -33,6 +33,8 @@ namespace DolphinPanel
         public string Title { get; set; }
         public string Path { get; set; }
         public string InternalName { get; set; }
+        public bool IsGameCube { get; set; }
+        public string Platform { get { return IsGameCube ? "GameCube" : "Wii"; } }
         public bool Missing { get { return String.IsNullOrEmpty(Path) || !System.IO.File.Exists(Path); } }
         public bool IsSports { get { return Id.StartsWith("RSP") || Id.StartsWith("RZT"); } }
         public string StateKey { get { return Missing ? Id : System.IO.Path.GetFullPath(Path).ToLowerInvariant(); } }
@@ -176,12 +178,13 @@ namespace DolphinPanel
         }
         public static List<string> Modes(Game game)
         {
+            if(game.IsGameCube)return new List<string>{"gamecube"};
             if (game.Id.StartsWith("RSP")) return new List<string> {"sports-bowling","sports-tennis","sports-baseball","sports-golf","sports-boxing"};
             if (game.Id.StartsWith("RZT")) return new List<string> {"resort-bowling","resort-archery","resort-swordplay","resort-table-tennis","resort-frisbee","resort-basketball","resort-golf","resort-wakeboarding","resort-power-cruising","resort-canoeing","resort-cycling","resort-air-sports"};
             if (game.Id.StartsWith("RMC")) return new List<string> {"mario-kart"};
             if (game.Id.StartsWith("SMN")) return new List<string> {"nsmb"};
             if (game.Id.StartsWith("RMG")) return new List<string> {game.Path != null && game.Path.EndsWith(".json",StringComparison.OrdinalIgnoreCase) ? "classic" : "galaxy"};
-            return new List<string> {game.Id.StartsWith("G") ? "gamecube" : "wii-nunchuk"};
+            return new List<string> {"wii-nunchuk"};
         }
         public static Template FindTemplate(string key) { return Templates.First(x => x.Key == key); }
         public static GameChoice Choice(Game game)
@@ -194,13 +197,25 @@ namespace DolphinPanel
             }
             if (choice.Devices == null || choice.Devices.Length != 4) choice.Devices = new[] {0,1,2,3};
             if (choice.Overrides == null) choice.Overrides = new Dictionary<string,string>();
+            if (game.IsGameCube && choice.Mode=="wii-nunchuk")
+            {
+                // The old ID-prefix heuristic assigned some GameCube discs a Wii mode.
+                string previous;
+                if (!choice.Overrides.ContainsKey("gamecube") && choice.Overrides.TryGetValue(choice.Mode,out previous)
+                    && Templates.Any(t=>t.Key==previous && t.Kind=="GC")) choice.Overrides["gamecube"]=previous;
+                choice.Mode="gamecube";
+            }
             if (!Templates.Any(x=>x.Key==choice.Mode)) choice.Mode = Modes(game)[0];
             return choice;
         }
         public static Template Effective(Game game, GameChoice choice)
         {
             string key;
-            return FindTemplate(choice.Overrides.TryGetValue(choice.Mode, out key) && Templates.Any(x=>x.Key==key) ? key : choice.Mode);
+            if(choice.Overrides.TryGetValue(choice.Mode,out key)){
+                var selected=Templates.FirstOrDefault(t=>t.Key==key && (!game.IsGameCube || t.Kind=="GC"));
+                if(selected!=null)return selected;
+            }
+            return FindTemplate(game.IsGameCube?"gamecube":choice.Mode);
         }
         public static string ProfileName(Game game, int player) { return "Dolphin Panel/" + game.Id + "/Player " + (player+1); }
         public static string ProfilePath(Game game, int player, string kind) { return System.IO.Path.Combine(Config,"Profiles",kind=="GC"?"GCPad":"Wiimote",ProfileName(game,player).Replace('/',System.IO.Path.DirectorySeparatorChar)+".ini"); }
@@ -275,13 +290,17 @@ namespace DolphinPanel
                 title=System.IO.Path.GetFileNameWithoutExtension(path);
                 title=Regex.Replace(title,@"\s*\([^)]*\)|\s*\[[^]]*\]","").Trim();
                 if(id.StartsWith("GLM")) title="Luigi's Mansion";
+                if(id.StartsWith("PZL") && !String.IsNullOrWhiteSpace(name)) title=name;
                 if(id.StartsWith("RMC")) title="Mario Kart Wii";
                 if(id.StartsWith("SMN")) title="New Super Mario Bros. Wii";
                 if(id.StartsWith("RMG")) title="Super Mario Galaxy";
                 if(id.StartsWith("RSP")) title="Wii Sports";
                 if(id.StartsWith("RZT")) title="Wii Sports Resort";
             }
-            return new Game {Id=id,Title=title,Path=path,InternalName=name,Revision=header.ContainsKey("revision")?Convert.ToInt32(header["revision"]):-1};
+            // Older DolphinTool builds omit is_wii. Their Wii disc metadata includes a title ID.
+            bool isGameCube=header.ContainsKey("is_wii") ? !Convert.ToBoolean(header["is_wii"]) :
+                !header.ContainsKey("title_id") && (id.StartsWith("G") || id.StartsWith("P") || id.StartsWith("D"));
+            return new Game {Id=id,Title=title,Path=path,InternalName=name,IsGameCube=isGameCube,Revision=header.ContainsKey("revision")?Convert.ToInt32(header["revision"]):-1};
         }
         public static bool SyncToDolphin()
         {
@@ -440,7 +459,14 @@ namespace DolphinPanel
         async Task Scan()
         {
             if(busy)return;busy=true;status.Text="Reading your Dolphin library…";
-            try {Library.SyncToDolphin();games=await Task.Run(()=>Library.Scan());Filter();status.Text=games.Count(x=>!x.Missing)+" installed games · "+games.Count(x=>x.Missing)+" presets waiting for game files.";}
+            try {
+                Library.SyncToDolphin();games=await Task.Run(()=>Library.Scan());
+                failedCovers.Clear();
+                foreach(string id in coverImages.Where(p=>p.Value==null).Select(p=>p.Key).ToArray())coverImages.Remove(id);
+                Filter();
+                int missing=games.Count(x=>x.Missing);
+                status.Text=(games.Count-missing)+" installed games"+(missing>0?" · "+missing+" waiting for game files":"");
+            }
             catch(Exception ex){Error(ex);}finally{busy=false;}
         }
         void Filter()
@@ -457,7 +483,6 @@ namespace DolphinPanel
             try
             {
                 var choice=Store.Choice(game);heading.Text=game.Title;
-                subtitle.Text=game.Missing?"NOT INSTALLED · presets and textures only":(game.Id.StartsWith("G")?"GameCube":"Wii")+"  ·  "+game.Id+"  ·  settings remembered per game";
                 modeLabel.Text=game.IsSports?"CHOOSE YOUR EVENT":"CONTROL PRESET";
                 mode.Items.Clear();foreach(string key in Store.Modes(game))mode.Items.Add(Store.FindTemplate(key));
                 mode.SelectedItem=mode.Items.Cast<Template>().FirstOrDefault(x=>x.Key==choice.Mode)??mode.Items[0];
@@ -607,6 +632,8 @@ namespace DolphinPanel
         {
             try
             {
+                // Framework WinForms executables otherwise negotiate the legacy TLS 1.0 default.
+                System.Net.ServicePointManager.SecurityProtocol=System.Net.SecurityProtocolType.Tls12;
                 Store.Load();
                 if(args.Contains("--ui-check")){PanelForm.UiCheck();return 0;}
                 if(args.Contains("--library-check"))
@@ -693,11 +720,18 @@ namespace DolphinPanel
             string fixtures=System.IO.Path.Combine(System.IO.Path.GetTempPath(),"DolphinMetadata-"+Guid.NewGuid().ToString("N"));Directory.CreateDirectory(fixtures);
             var samples=new Dictionary<string,string>{{"Luigi.iso","GLME01"},{"Mario.rvz","SMNE01"},{"Galaxy.rvz","RMGP01"}};
             foreach(var sample in samples)System.IO.File.WriteAllText(System.IO.Path.Combine(fixtures,sample.Key),Store.Json.Serialize(new {game_id=sample.Value,internal_name="Synthetic metadata fixture",revision=0}));
+            System.IO.File.WriteAllText(System.IO.Path.Combine(fixtures,"collection.rvz"),Store.Json.Serialize(new {game_id="PZLE01",internal_name="Collection fixture",is_wii=false}));
+            System.IO.File.WriteAllText(System.IO.Path.Combine(fixtures,"wii.rvz"),Store.Json.Serialize(new {game_id="GTEST1",internal_name="Wii fixture",is_wii=true}));
             System.IO.File.WriteAllText(System.IO.Path.Combine(fixtures,"Galaxy mod.json"),Store.Json.Serialize(new Dictionary<string,object>{{"type","dolphin-game-mod-descriptor"},{"base-file","Galaxy.rvz"},{"display-name","Synthetic mod"}}));
             List<Game> games;
             try{Library.TestHeaderReader=System.IO.File.ReadAllText;games=Library.ScanFolders(new[]{fixtures,fixtures});}
             finally{Library.TestHeaderReader=null;foreach(string file in Directory.GetFiles(fixtures))System.IO.File.Delete(file);Directory.Delete(fixtures);}
             if(!games.Any(x=>x.Id=="GLME01") || !games.Any(x=>x.Id=="SMNE01") || games.Count(x=>x.Id=="RMGP01")!=2 || !games.Any(x=>x.Title=="Synthetic mod"))throw new Exception("Library / mod scan test failed");
+            var collection=games.Single(g=>g.Id=="PZLE01");
+            if(!collection.IsGameCube || collection.Title!="Collection fixture" || games.Single(g=>g.Id=="GTEST1").IsGameCube) throw new Exception("Disc platform or title ignored");
+            Store.State.Games[collection.StateKey]=new GameChoice{Mode="wii-nunchuk",Players=2,Devices=new[]{1,0,2,3},Overrides=new Dictionary<string,string>{{"wii-nunchuk","gamecube"}}};
+            var migrated=Store.Choice(collection);
+            if(migrated.Mode!="gamecube" || migrated.Overrides["gamecube"]!="gamecube" || migrated.Players!=2 || migrated.Devices[0]!=1) throw new Exception("GameCube preset migration failed");
             if(games.Where(x=>x.Path!=null).Select(x=>System.IO.Path.GetFullPath(x.Path).ToLowerInvariant()).Distinct().Count()!=games.Count(x=>x.Path!=null))throw new Exception("Duplicate path normalization test failed");
             if(Store.Modes(games.First(x=>x.Id=="GLME01")).Count!=1 || Store.Modes(games.First(x=>x.Id=="RSPE01")).Count!=5 || Store.Modes(games.First(x=>x.Id=="RZTE01")).Count!=12)throw new Exception("Event routing test failed");
             System.IO.File.Delete(temp);

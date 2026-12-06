@@ -22,6 +22,8 @@ namespace DolphinPanel
             string output=Path.Combine(Store.AppRoot,"Preview");Directory.CreateDirectory(output);
             try
             {
+                if(!NewerRelease("v0.1.9","v0.1.10") || NewerRelease("v0.1.10","v0.1.9") || NewerRelease("v0.1.5","v0.1.5"))
+                    throw new Exception("Release ordering failed.");
                 foreach(bool dark in new[]{false,true})
                 {
                     PanelTheme.TestDark=dark;
@@ -59,9 +61,14 @@ namespace DolphinPanel
                         PrepareOffscreen(panel);panel.PerformLayout();
                         using(var bitmap=new Bitmap(panel.Width,panel.Height))
                         {panel.DrawToBitmap(bitmap,new Rectangle(Point.Empty,bitmap.Size));bitmap.Save(Path.Combine(output,"panel-"+(dark?"dark":"light")+".png"),ImageFormat.Png);}
+                        var gc=new Game{Id="PZLE01",Title="Collection fixture",IsGameCube=true};
+                        panel.games.Add(gc);panel.Filter();panel.library.SelectedItem=gc;
+                        if(!panel.eyebrow.Text.StartsWith("GAMECUBE") || panel.eventButtons.Single().Text!="GameCube / Xbox controller" ||
+                            !ContainsText(panel.tipPanel,"C-stick") || ContainsText(panel.tipPanel,"Motion / aim") || panel.cover.Image==null)
+                            throw new Exception("GameCube platform, controller layout, tips or cover fallback missing.");
                     }
                 }
-                Store.Atomic(Path.Combine(Store.AppRoot,"ui-check-result.json"),Store.Json.Serialize(new {Passed=true,Checks=new[]{"opaque button corners at 100/125/150/200 percent", "normal/primary/selected/disabled controls", "complete card background repaint", "Dolphin light/dark palettes", "removed brand subtitle"}}));
+                Store.Atomic(Path.Combine(Store.AppRoot,"ui-check-result.json"),Store.Json.Serialize(new {Passed=true,Checks=new[]{"opaque button corners at 100/125/150/200 percent", "normal/primary/selected/disabled controls", "complete card background repaint", "Dolphin light/dark palettes", "removed brand subtitle", "collection platform, pad, C-stick and offline artwork", "release version ordering"}}));
             }
             finally{PanelTheme.TestDark=null;}
         }

@@ -8,6 +8,9 @@ $compileArgs += Join-Path $PSScriptRoot 'ControlDeck.cs'
 $compileArgs += Join-Path $PSScriptRoot 'PanelTheme.cs'
 $compileArgs += Join-Path $PSScriptRoot 'LibraryCache.cs'
 $compileArgs += Join-Path $PSScriptRoot 'PanelChecks.cs'
+$compileArgs += '/reference:System.Net.Http.dll'
+$compileArgs += Join-Path $PSScriptRoot 'LibraryArtwork.cs'
+$compileArgs += Join-Path $PSScriptRoot 'ReleaseStatus.cs'
 $iconPath = Join-Path $PSScriptRoot 'Assets\original-dolphin.ico'
 if (Test-Path -LiteralPath $iconPath) { $compileArgs += '/win32icon:' + $iconPath }
 & $compiler @compileArgs

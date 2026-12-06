@@ -126,7 +126,7 @@ namespace DolphinPanel
             {
                 var command=Store.Json.Deserialize<McpCommand>(File.ReadAllText(path));
                 var games=Library.Scan().Where(g=>!g.Missing).ToList();object result;
-                if(command.Operation=="library")result=new {Games=games.Select(g=>new {g.Id,g.Title,g.Path,Mode=Store.Choice(g).Mode,Modes=Store.Modes(g),Players=Store.Choice(g).Players,Devices=Store.Choice(g).Devices}),Shaders=FunLabData.Shaders()};
+                if(command.Operation=="library")result=new {Games=games.Select(g=>new {g.Id,g.Title,g.Path,g.Platform,Mode=Store.Choice(g).Mode,Layout=Store.Effective(g,Store.Choice(g)).Key,Modes=Store.Modes(g),Players=Store.Choice(g).Players,Devices=Store.Choice(g).Devices}),Shaders=FunLabData.Shaders()};
                 else if(command.Operation=="settings")
                 {
                     if(command.Lab==null || !games.Any(g=>g.Id==command.Lab.GameId))throw new Exception("Choose an installed game.");

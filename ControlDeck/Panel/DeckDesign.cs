@@ -125,17 +125,11 @@ namespace DolphinPanel
     }
     public sealed partial class PanelForm
     {
+        [DllImport("user32.dll",CharSet=CharSet.Unicode)]static extern IntPtr SendMessage(IntPtr window,uint message,IntPtr parameter,string text);
         FlowLayoutPanel eventStrip;DeckCard eventCard;PictureBox cover;Label eyebrow,visualLabel,controllerSummary;Label[] controllerLabels=new Label[4];
         Dictionary<string,Image> coverImages=new Dictionary<string,Image>();List<DeckButton> eventButtons=new List<DeckButton>();System.Windows.Forms.Panel tipPanel;
         float dashboardScale=1f;
         int DS(float value){return (int)Math.Round(value*dashboardScale);}
-        Image Cover(Game game)
-        {
-            Image image;if(coverImages.TryGetValue(game.Id,out image))return image;
-            string path=Path.Combine(Store.User,"Cache","GameCovers",game.Id+".png");
-            try{if(System.IO.File.Exists(path)){using(var stream=System.IO.File.OpenRead(path))using(var decoded=Image.FromStream(stream))image=new Bitmap(decoded);coverImages[game.Id]=image;return image;}}catch{}
-            return null;
-        }
         void InitializeDashboard()
         {
             Text="Dolphin Control Panel";ClientSize=new Size(1200,850);MinimumSize=MaximumSize=Size;StartPosition=FormStartPosition.CenterScreen;BackColor=Color.FromArgb(10,16,26);ForeColor=Color.White;Font=new Font("Segoe UI",10);AutoScaleMode=AutoScaleMode.Dpi;
@@ -149,12 +143,14 @@ namespace DolphinPanel
             var searchCard=Card(left,18,103,246,40,false);searchCard.Fill=Color.FromArgb(11,18,29);
             LabelAt(searchCard,"⌕",11,6,25,28,17,Color.FromArgb(126,147,172));
             search=new TextBox{Bounds=new Rectangle(43,10,188,24),BorderStyle=BorderStyle.None,BackColor=searchCard.Fill,ForeColor=Color.White,AccessibleName="Search games"};searchCard.Controls.Add(search);
+            search.HandleCreated+=delegate{SendMessage(search.Handle,0x1501,new IntPtr(1),"Search games");};
             LabelAt(left,"LIBRARY",24,165,200,22,8,Color.FromArgb(118,141,167));
-            library=new ListBox{Bounds=new Rectangle(10,195,262,481),BackColor=left.BackColor,ForeColor=Color.White,BorderStyle=BorderStyle.None,DrawMode=DrawMode.OwnerDrawFixed,ItemHeight=67,IntegralHeight=false};library.DrawItem+=DrawGame;left.Controls.Add(library);
+            library=new ListBox{Bounds=new Rectangle(10,195,262,469),BackColor=left.BackColor,ForeColor=Color.White,BorderStyle=BorderStyle.None,DrawMode=DrawMode.OwnerDrawFixed,ItemHeight=67,IntegralHeight=false};library.DrawItem+=DrawGame;left.Controls.Add(library);
             ButtonAt(left,"+ Import game",20,702,152,39,delegate{ImportGameFile();},false);
             ButtonAt(left,"Refresh",180,702,82,39,async delegate{await Scan();},false);
             ButtonAt(left,"Parsec",20,753,152,39,delegate{OpenParsec();},false);
-            ButtonAt(left,"Update",180,753,82,39,delegate{OpenDeckUpdater();},false);
+            updateButton=ButtonAt(left,"Updates",180,753,82,39,delegate{OpenDeckUpdater();},false);
+            releaseStatus=LabelAt(left,"",20,672,244,25,9,PanelTheme.Muted);
             ButtonAt(left,"Connect Codex",20,807,133,29,async delegate{await ConnectMcp();},false);
             LabelAt(left,"Ctrl + Alt + D",166,812,110,23,8,Color.FromArgb(109,131,159));
             var hero=Card(this,306,23,868,198,true);
@@ -196,8 +192,8 @@ namespace DolphinPanel
             mode.SelectedIndexChanged+=async delegate{if(!loading)await SelectionChanged(true);};
             players.SelectedIndexChanged+=async delegate{if(!loading)await SelectionChanged(false);};
             layout.SelectedIndexChanged+=async delegate{if(!loading)await LayoutChanged();};
-            Shown+=async delegate{FitToScreen();RefreshShellShortcut();await Scan();};
-            FormClosed+=delegate{Store.Save();foreach(var image in coverImages.Values)image.Dispose();};
+            Shown+=async delegate{FitToScreen();RefreshShellShortcut();StartReleaseChecks();await Scan();};
+            FormClosed+=delegate{if(releaseTimer!=null)releaseTimer.Dispose();Store.Save();foreach(var image in coverImages.Values.Where(i=>i!=null))image.Dispose();};
             poll=new System.Windows.Forms.Timer{Interval=1500};poll.Tick+=delegate{UpdateRuntime();};poll.Start();
             PanelTheme.Apply(this);
         }
@@ -224,33 +220,35 @@ namespace DolphinPanel
             Rectangle r=new Rectangle(e.Bounds.X+DS(4),e.Bounds.Y+DS(2),e.Bounds.Width-DS(9),e.Bounds.Height-DS(5));
             using(var background=new SolidBrush(library.BackColor))e.Graphics.FillRectangle(background,e.Bounds);
             using(var brush=new SolidBrush(selected?PanelTheme.Highlight:library.BackColor))e.Graphics.FillRectangle(brush,r);
-            Image image=Cover(game);if(image!=null)e.Graphics.DrawImage(image,new Rectangle(r.X+DS(12),r.Y+DS(6),DS(35),DS(49)));
-            else using(var b=new SolidBrush(PanelTheme.Button))e.Graphics.FillRectangle(b,r.X+DS(12),r.Y+DS(6),DS(35),DS(49));
+            Image image=Cover(game);
+            float fit=Math.Min((float)DS(35)/image.Width,(float)DS(49)/image.Height);
+            float w=image.Width*fit,h=image.Height*fit;
+            e.Graphics.DrawImage(image,r.X+DS(12)+(DS(35)-w)/2,r.Y+DS(6)+(DS(49)-h)/2,w,h);
             var titleRect=new Rectangle(r.X+DS(59),r.Y+DS(10),r.Width-DS(69),DS(31));
             using(var font=new Font("Segoe UI Semibold",9*dashboardScale))TextRenderer.DrawText(e.Graphics,game.Title,font,titleRect,selected?PanelTheme.HighlightText:game.Missing?PanelTheme.Muted:PanelTheme.Text,TextFormatFlags.WordBreak|TextFormatFlags.EndEllipsis);
-            using(var font=new Font("Segoe UI",8*dashboardScale))TextRenderer.DrawText(e.Graphics,game.Missing?"NOT INSTALLED · presets only":game.IsSports?"Wii · event presets":game.Id.StartsWith("G")?"GameCube":"Wii",font,new Rectangle(r.X+DS(59),r.Y+DS(43),r.Width-DS(69),DS(17)),selected?PanelTheme.HighlightText:PanelTheme.Muted,TextFormatFlags.EndEllipsis);
+            using(var font=new Font("Segoe UI",8*dashboardScale))TextRenderer.DrawText(e.Graphics,game.Missing?"Game file needed":game.IsSports?"Wii · event presets":game.Platform,font,new Rectangle(r.X+DS(59),r.Y+DS(43),r.Width-DS(69),DS(17)),selected?PanelTheme.HighlightText:PanelTheme.Muted,TextFormatFlags.EndEllipsis);
         }
         void RenderDashboard()
         {
             var game=Selected;if(game==null)return;cover.Image=Cover(game);
-            eyebrow.Text=(game.Id.StartsWith("G")?"GAMECUBE":"WII")+"   /   "+(game.IsSports?"PLAY YOUR WAY":"YOUR LIBRARY");
-            subtitle.Text=game.Missing?"NOT INSTALLED — these are presets and textures, not a playable game.":"Your controller setup, ready every time you play.";
-            modeLabel.Text=game.IsSports?"1   PICK AN EVENT":"1   READY TO PLAY";
+            eyebrow.Text=game.Platform.ToUpperInvariant()+"   /   LIBRARY";
+            subtitle.Text=game.Missing?"Import the game file to play":game.Id+"   ·   "+Path.GetExtension(game.Path).TrimStart('.').ToUpperInvariant();
+            modeLabel.Text=game.IsSports?"1   PICK AN EVENT":"1   CONTROLLER LAYOUT";
             eventStrip.SuspendLayout();eventStrip.Controls.Clear();eventButtons.Clear();
             foreach(Template t in mode.Items)
             {
                 Template captured=t;
                 var chip=new DeckButton{Text=t.Title,Tag=t.Key,Size=new Size(DS(game.IsSports?129:785),DS(30)),Margin=new Padding(DS(4),0,DS(4),DS(6)),Font=new Font("Segoe UI",9*dashboardScale),SelectedChip=((Template)mode.SelectedItem).Key==t.Key};
-                chip.Click+=delegate{if(!busy)mode.SelectedItem=captured;};eventStrip.Controls.Add(chip);eventButtons.Add(chip);
+                chip.Click+=delegate{if(busy)return;if(game.IsSports)mode.SelectedItem=captured;else Customize();};eventStrip.Controls.Add(chip);eventButtons.Add(chip);
             }
             eventStrip.ResumeLayout();RefreshDashboardControls();
         }
         void RefreshDashboardControls()
         {
             var game=Selected;if(game==null || tipPanel==null)return;var choice=Store.Choice(game);var template=Store.Effective(game,choice);
-            foreach(var chip in eventButtons){chip.SelectedChip=Convert.ToString(chip.Tag)==choice.Mode;chip.Invalidate();}
+            foreach(var chip in eventButtons){chip.SelectedChip=Convert.ToString(chip.Tag)==choice.Mode;if(!game.IsSports)chip.Text=template.LayoutTitle;chip.Invalidate();}
             tuningLabel.Text=template.NeedsTuning?"Starter layout · tune as you play":"";
-            string[][] tips=Tips(template.Key);
+            string[][] tips=Tips(template);
             tipPanel.Controls.Clear();for(int i=0;i<tips.Length;i++)
             {
                 var tile=new DeckCard{Bounds=new Rectangle(i*276,0,265,61),Fill=Color.FromArgb(15,23,36),Border=Color.FromArgb(32,47,66)};tipPanel.Controls.Add(tile);
@@ -262,15 +260,20 @@ namespace DolphinPanel
             for(int i=0;i<4;i++){devices[i].Visible=i<choice.Players;controllerLabels[i].Visible=i<choice.Players;}
             UpdateDashboardRuntime();
         }
-        string[][] Tips(string key)
+        string[][] Tips(Template template)
         {
+            string key=template.Key;
+            if(template.Kind=="GC" && !(key=="gamecube" && Selected!=null && Selected.Id.StartsWith("GLM")))
+            {
+                var profile=new Ini(Path.Combine(Store.AppRoot,"Profiles",template.File));
+                return new[]{new[]{PadBinding(profile,"Main Stick/Up"),"Main stick"},new[]{PadBinding(profile,"C-Stick/Up"),"C-stick"},new[]{PadBinding(profile,"Buttons/Z"),"GameCube Z"}};
+            }
             if(key.Contains("bowling"))return new[]{new[]{"Hold RT","Grip / release"},new[]{"Right stick","Back, then forward"},new[]{"A / D-pad","Confirm / aim"}};
             if(key.Contains("archery"))return new[]{new[]{"A + left stick","Hold + aim"},new[]{"LT + R-stick","Draw the bow"},new[]{"Release LT","Shoot"}};
             if(key.Contains("baseball"))return new[]{new[]{"B","Swing bat"},new[]{"RB","Pitch"},new[]{"D-pad","Aim pitch"}};
             if(key.Contains("tennis"))return new[]{new[]{"B","Swing racket"},new[]{"A","Toss serve"},new[]{"LB + R-stick","Menu pointer"}};
             if(key.Contains("golf"))return new[]{new[]{"RT","Address ball"},new[]{"Right stick","Swing"},new[]{"D-pad","Aim / club"}};
             if(key=="gamecube" && Selected!=null && Selected.Id.StartsWith("GLM"))return new[]{new[]{"Left stick","Move Luigi"},new[]{"RT","Poltergust"},new[]{"Right stick","Aim"}};
-            if(key=="gamecube")return new[]{new[]{"Left stick","Move"},new[]{"A / B / X / Y","GameCube buttons"},new[]{"Right stick","C-stick"}};
             if(key=="mario-kart")return new[]{new[]{"A","Accelerate"},new[]{"RT","Drift / hop"},new[]{"LT","Use item"}};
             if(key=="nsmb")return new[]{new[]{"A","Jump"},new[]{"Hold X","Run / grab"},new[]{"B / Y","Shake / spin"}};
             if(key=="galaxy")return new[]{new[]{"A","Jump"},new[]{"X / RB","Spin"},new[]{"Right stick","Star pointer"}};
@@ -279,6 +282,16 @@ namespace DolphinPanel
             if(key=="wii-nunchuk")return new[]{new[]{"Left stick","Move / pointer"},new[]{"RT / LT","Wii B / Nunchuk Z"},new[]{"A","Confirm"}};
             if(key=="wii-remote")return new[]{new[]{"Left stick","Menu pointer"},new[]{"RT","Wii B"},new[]{"A","Confirm"}};
             return new[]{new[]{"A","Confirm"},new[]{"Right stick","Motion / aim"},new[]{"Start","Pause"}};
+        }
+        static string PadBinding(Ini profile,string binding)
+        {
+            string value=profile.Get("Profile",binding,"").Trim().Trim((char)96);
+            switch(value){
+                case "Left Y+":return "Left stick";case "Right Y+":return "Right stick";
+                case "Trigger R":return "RT";case "Trigger L":return "LT";
+                case "Shoulder R":return "RB";case "Shoulder L":return "LB";
+                case "":return "Unbound";default:return value;
+            }
         }
         void UpdateDashboardRuntime()
         {
@@ -296,7 +309,7 @@ namespace DolphinPanel
             {
                 LabelAt(dialog,"Make it yours",25,22,560,42,21,Color.White);
                 LabelAt(dialog,"Controller layout",27,84,550,25,10,Color.FromArgb(163,185,211));
-                var picker=ComboAt(dialog,27,119,565,35);picker.DisplayMember="LayoutTitle";foreach(var t in Store.Templates)picker.Items.Add(t);picker.SelectedItem=Store.Effective(game,Store.Choice(game));
+                var picker=ComboAt(dialog,27,119,565,35);picker.DisplayMember="LayoutTitle";foreach(var t in Store.Templates.Where(t=>!game.IsGameCube || t.Kind=="GC"))picker.Items.Add(t);picker.SelectedItem=Store.Effective(game,Store.Choice(game));
                 var check=new CheckBox{Text="Keep the panel above other windows",Bounds=new Rectangle(27,174,560,30),Checked=pin.Checked,ForeColor=Color.FromArgb(202,220,239)};dialog.Controls.Add(check);
                 LabelAt(dialog,"Graphics",27,227,260,26,10,Color.FromArgb(163,185,211));
                 var gfx=ComboAt(dialog,27,260,260,34);gfx.Items.AddRange(new object[]{"1080p · fast","1440p · balanced","4K · sharp"});string savedResolution=new Ini(Path.Combine(Store.User,"GameSettings",game.Id+".ini")).Get("Video_Settings","InternalResolution","6");gfx.SelectedIndex=savedResolution=="3"?0:savedResolution=="4"?1:2;

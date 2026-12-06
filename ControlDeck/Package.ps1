@@ -1,4 +1,4 @@
-param([ValidatePattern('^v\d+\.\d+\.\d+([-.][a-zA-Z0-9.]+)?$')][string]$Tag='v0.1.4')
+param([ValidatePattern('^v\d+\.\d+\.\d+([-.][a-zA-Z0-9.]+)?$')][string]$Tag='v0.1.5')
 $ErrorActionPreference='Stop'
 $sourceRoot=Split-Path -Parent $PSScriptRoot
 $stage=Join-Path $PSScriptRoot ('staging\'+[Guid]::NewGuid().ToString('N'))
@@ -27,7 +27,10 @@ Copy-AppFile (Join-Path $PSScriptRoot 'Panel\Assets\original-dolphin.ico') 'Pane
 foreach($name in @('Update.ps1','Apply-Update.ps1','Install-MCP.ps1')){Copy-AppFile (Join-Path $PSScriptRoot $name) ('ControlDeck\'+$name)}
 foreach($name in @('package.json','package-lock.json','server.mjs','bridge.mjs','check.mjs')){Copy-AppFile (Join-Path $PSScriptRoot ('mcp\'+$name)) ('ControlDeck\mcp\'+$name)}
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'mcp\node_modules') -Destination (Join-Path $stage 'ControlDeck\mcp\node_modules') -Recurse
-$versionText=@{tag=$Tag;base='Dolphin 2509';source="https://github.com/dta-bse/dolphin-control/tree/$Tag"} | ConvertTo-Json
+$commit=git -C $sourceRoot rev-parse HEAD
+if($LASTEXITCODE -ne 0){throw 'Cannot identify the source commit.'}
+$summary=git -C $sourceRoot log -1 --format=%s
+$versionText=@{tag=$Tag;commit=$commit;base='Dolphin 2509';source="https://github.com/dta-bse/dolphin-control/commit/$commit"} | ConvertTo-Json
 [IO.File]::WriteAllText((Join-Path $stage 'ControlDeck\version.json'),$versionText)
 $zip=Join-Path $dist 'dolphin-control-win-x64.zip'
 if(Test-Path -LiteralPath $zip){Remove-Item -LiteralPath $zip}
@@ -39,6 +42,6 @@ try {
         [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($archive,$file.FullName,$relative,[IO.Compression.CompressionLevel]::Optimal) | Out-Null
     }
 } finally {$archive.Dispose()}
-$manifestText=@{tag=$Tag;sha256=(Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLowerInvariant();asset='dolphin-control-win-x64.zip';source="https://github.com/dta-bse/dolphin-control/tree/$Tag"} | ConvertTo-Json
+$manifestText=@{tag=$Tag;commit=$commit;summary=$summary;sha256=(Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLowerInvariant();asset='dolphin-control-win-x64.zip';source="https://github.com/dta-bse/dolphin-control/commit/$commit"} | ConvertTo-Json
 [IO.File]::WriteAllText((Join-Path $dist 'dolphin-control-release.json'),$manifestText)
 Write-Output $zip
