@@ -1,0 +1,38 @@
+# Dolphin Control Deck
+
+A Windows Dolphin fork with the original Dolphin layout and icon, an **Admin panel** button, an **Update** button, and a local MCP server. Based on official Dolphin **2509**, matching the existing installation. Dolphin and these additions are GPL-2.0-or-later; upstream notices and source remain intact.
+
+The repository contains emulator and companion source, controller presets, and build scripts. **No commercial games, saves, NAND, downloaded texture packs, personal configuration, or credentials.** Keep runtime data outside this checkout. Original Dolphin build dependencies remain upstream submodules.
+
+## Use
+
+The installation layout is `C:\Dolphin\Dolphin-x64`, `C:\Dolphin\Panel`, and `C:\Dolphin\ControlDeck`. The existing portable `Dolphin-x64\User` directory stays in place. Add your own game files through Dolphin or the panel.
+
+- **Admin panel:** toolbar button in Dolphin, Start menu, or **Ctrl+Alt+D**. The shortcut launches the panel even when it is closed. Pressing it with the panel in front hides it; pressing from a game brings it forward.
+- **Update:** toolbar or panel button. Downloads from this repository's GitHub releases, checks SHA-256, waits for Dolphin and the panel to close, and backs up replaced application files. It preserves games, saves, textures, personal settings and custom presets. The upstream auto-updater is disabled for this build so it cannot replace the custom bridge.
+- **MCP:** `powershell -File C:\Dolphin\ControlDeck\Install-MCP.ps1`. Requires Node 22+ and Codex CLI. Existing Codex/Aries chats may require refreshing their MCP connection or a new chat. Registration does not make tools appear retroactively in every chat.
+
+MCP tools: `dolphin_status`, `dolphin_library`, `dolphin_set_mode`, `dolphin_control`, `dolphin_game_settings`, `dolphin_open_panel`.
+
+Example requests: “Use Resort bowling for both players,” “Set the running game to 20x,” “Restore normal speed,” or “Show my installed games.” Switching an event selects its controls; the game still has its own sport-selection menu.
+
+Live operations use a private local file queue handled by Dolphin's Qt event loop. No mouse movement, keyboard injection, window focus changes, public network listener, or arbitrary command execution is exposed by the MCP. Runtime endpoints expire and are authenticated; each emulator process uses a fresh queue. Live changes require this custom build. Stock Dolphin can use saved presets and per-game settings but needs its existing manual sync/relaunch.
+
+The panel retains legacy user-clicked hotkey buttons for stock Dolphin and prefers direct RPC when the custom bridge is present. MCP calls never use that fallback. Saved graphics and cheats apply on the next game launch. Exact live speed is available through MCP and **Apply speed live**. A speed target does not guarantee that the hardware can achieve it.
+
+Preset details: Resort bowling holds **RT**, right stick down then forward/up, with inverted spin and no Nunchuk. Player device assignments are remembered locally. NSMB uses **A jump**, **X run/grab**, **B/Y shake**, matching the earlier setup.
+
+## Build and release
+
+Install Visual Studio 2022 Build Tools with C++ and Windows SDK 22621 or newer, Node 22+, Python 3.12+, and Git. Clone recursively, then run:
+
+```powershell
+.\ControlDeck\Build.ps1
+.\ControlDeck\Package.ps1 -Tag v0.1.0
+```
+
+The package is assembled from clean build output and a strict app-file list. It never packages an installed `User` folder or game library. A tag push builds/tests on Windows and publishes a ZIP plus checksum manifest. GitHub automatically provides the corresponding source archive. Review `source_guard.py` before adding distributable assets.
+
+To check the native endpoint without opening a desktop window, use a fresh temporary user directory, set `DOLPHIN_CONTROL_HEADLESS=1`, and explicitly preconfigure that test directory's Analytics PermissionAsked=True and Enabled=False. This is for development checks; it does not change the owner's preferences.
+
+MCP changes to controller modes are routed to an already running updated panel's own command handler so its in-memory settings stay in sync. After the first installation, an old running panel needs reopening once. The current game does not need to be stopped just to install companion source or register MCP.

@@ -20,6 +20,8 @@ message(STATUS "Found Qt version ${Qt6_VERSION}")
 set_property(TARGET Qt6::Core PROPERTY INTERFACE_COMPILE_FEATURES "")
 
 add_executable(dolphin-emu
+  ControlDeckBridge.cpp
+  ControlDeckBridge.h
   AboutDialog.cpp
   AboutDialog.h
   CheatSearchFactoryWidget.cpp
@@ -444,6 +446,7 @@ if (WIN32)
   target_link_libraries(dolphin-emu
   PRIVATE
     gdi32.lib
+    advapi32.lib
     shell32.lib
     dwmapi.lib # Needed to set window decorations for dark theme
   )

@@ -1,0 +1,194 @@
+[
+  {
+    "Key": "sports-bowling",
+    "Title": "Bowling",
+    "File": "sports-bowling.ini",
+    "Kind": "Wii",
+    "Help": "Hold RT, pull the right stick down, then flick it up. Release RT during the forward swing. Angle the stick for spin. D-pad adjusts your position and aim. A confirms.",
+    "NeedsTuning": false
+  },
+  {
+    "Key": "sports-tennis",
+    "Title": "Tennis",
+    "File": "sports-tennis.ini",
+    "Kind": "Wii",
+    "Help": "A tosses the serve. Tap and release B to swing. Right stick also swings; hold LB to use it as a menu pointer.",
+    "NeedsTuning": false
+  },
+  {
+    "Key": "sports-baseball",
+    "Title": "Baseball",
+    "File": "sports-baseball.ini",
+    "Kind": "Wii",
+    "Help": "Tap and release B to bat. RB pitches. Hold A or RT while tapping RB for breaking pitches; hold both for a splitter. D-pad left/right aims.",
+    "NeedsTuning": false
+  },
+  {
+    "Key": "resort-bowling",
+    "Title": "Bowling",
+    "File": "resort-bowling.ini",
+    "Kind": "Wii",
+    "Help": "Hold RT while pulling the right stick down for the backswing, then sweep it up for the forward swing. Release RT during the forward swing to throw. Right-stick left/right adds spin. Nunchuks OFF; MotionPlus ON.",
+    "NeedsTuning": false
+  },
+  {
+    "Key": "resort-archery",
+    "Title": "Archery",
+    "File": "resort-archery.ini",
+    "Kind": "Wii",
+    "Help": "Hold A and aim with the left stick. Hold LT, pull the right stick down to draw, then release LT to shoot. Hold LB and use the right stick for menus. Both Nunchuks and MotionPlus are ON.",
+    "NeedsTuning": false
+  },
+  {
+    "Key": "sports-golf",
+    "Title": "Golf",
+    "File": "sports-golf.ini",
+    "Kind": "Wii",
+    "Help": "Hold RT to address the ball. Pull the right stick down, then up for a swing. Release RT for practice swings. D-pad changes aim / club. B also swings. Start opens the game menu.",
+    "NeedsTuning": true
+  },
+  {
+    "Key": "sports-boxing",
+    "Title": "Boxing",
+    "File": "sports-boxing.ini",
+    "Kind": "Wii",
+    "Help": "B punches with the Wii Remote; X punches with the Nunchuk. Left stick leans. RT / LT raise each guard. A confirms. Nunchuk attached.",
+    "NeedsTuning": true
+  },
+  {
+    "Key": "resort-swordplay",
+    "Title": "Swordplay",
+    "File": "resort-swordplay.ini",
+    "Kind": "Wii",
+    "Help": "Right stick swings the sword; B gives a quick swing. Hold RT to block. Left stick points. Keep sticks centered for MotionPlus calibration.",
+    "NeedsTuning": true
+  },
+  {
+    "Key": "resort-table-tennis",
+    "Title": "Table Tennis",
+    "File": "resort-table-tennis.ini",
+    "Kind": "Wii",
+    "Help": "A tosses the serve. Tap B or flick the right stick to hit. Right stick angle controls racket tilt. Hold LB to point in menus.",
+    "NeedsTuning": true
+  },
+  {
+    "Key": "resort-frisbee",
+    "Title": "Frisbee",
+    "File": "resort-frisbee.ini",
+    "Kind": "Wii",
+    "Help": "Hold RT to grip. Flick the right stick sideways and release RT to throw. Angle the stick for tilt. B gives a quick throw motion.",
+    "NeedsTuning": true
+  },
+  {
+    "Key": "resort-basketball",
+    "Title": "Basketball",
+    "File": "resort-basketball.ini",
+    "Kind": "Wii",
+    "Help": "A picks up the ball. Flick the right stick up, or tap B, for the shooting motion. Release A to shoot. D-pad and buttons follow the in-game prompts.",
+    "NeedsTuning": true
+  },
+  {
+    "Key": "resort-golf",
+    "Title": "Golf",
+    "File": "resort-golf.ini",
+    "Kind": "Wii",
+    "Help": "Hold RT to address the ball. Right stick down then up swings. Release RT for practice. D-pad changes aim / club.",
+    "NeedsTuning": true
+  },
+  {
+    "Key": "resort-wakeboarding",
+    "Title": "Wakeboarding",
+    "File": "resort-wakeboarding.ini",
+    "Kind": "Wii",
+    "Help": "Left stick steers / leans. Flick right stick up or tap B for the jump motion. Follow the game prompts for tricks.",
+    "NeedsTuning": true
+  },
+  {
+    "Key": "resort-power-cruising",
+    "Title": "Power Cruising",
+    "File": "resort-power-cruising.ini",
+    "Kind": "Wii",
+    "Help": "Left stick steers. RT is Wii B; A is Wii A. Flick right stick up or tap B for the boost motion. Nunchuk attached.",
+    "NeedsTuning": true
+  },
+  {
+    "Key": "resort-canoeing",
+    "Title": "Canoeing",
+    "File": "resort-canoeing.ini",
+    "Kind": "Wii",
+    "Help": "Use the right stick for the paddle motion and side. B provides a quick stroke. Left stick points for menus.",
+    "NeedsTuning": true
+  },
+  {
+    "Key": "resort-cycling",
+    "Title": "Cycling",
+    "File": "resort-cycling.ini",
+    "Kind": "Wii",
+    "Help": "Alternate B and X to pedal with the Wii Remote / Nunchuk. Left stick leans. A / RT / LT follow the in-game brake and action prompts.",
+    "NeedsTuning": true
+  },
+  {
+    "Key": "resort-air-sports",
+    "Title": "Air Sports",
+    "File": "resort-air-sports.ini",
+    "Kind": "Wii",
+    "Help": "Left stick tilts the remote to steer. A / RT follow the selected air event prompts. B shakes. This shared starter layout can be customized for each air event.",
+    "NeedsTuning": true
+  },
+  {
+    "Key": "gamecube",
+    "Title": "Xbox controller",
+    "File": "gamecube.ini",
+    "Kind": "GC",
+    "Help": "Left stick moves. Right stick is the C-stick. A/B/X/Y match their GameCube buttons. LT = L; RT = R; RB = Z; Start pauses. In Luigi's Mansion, RT operates the Poltergust and the right stick aims.",
+    "NeedsTuning": false
+  },
+  {
+    "Key": "mario-kart",
+    "Title": "Xbox controller",
+    "File": "mario-kart.ini",
+    "Kind": "GC",
+    "Help": "Left stick steers. A accelerates. RT drifts / hops. LT uses items. B brakes. RB looks behind. D-pad handles tricks / wheelies. Start pauses. Uses Mario Kart Wii's native GameCube controller support.",
+    "NeedsTuning": false
+  },
+  {
+    "Key": "nsmb",
+    "Title": "Xbox controller",
+    "File": "nsmb.ini",
+    "Kind": "Wii",
+    "Help": "Left stick / D-pad moves. A jumps. Hold X to run / grab. B or Y shakes for spin-jumps and propeller moves. LT / RT tilt platforms. Start pauses.",
+    "NeedsTuning": false
+  },
+  {
+    "Key": "galaxy",
+    "Title": "Xbox controller",
+    "File": "galaxy.ini",
+    "Kind": "Wii",
+    "Help": "Left stick moves. A jumps; LT crouches / long-jumps. X or RB spins. Right stick moves the star pointer; B shoots star bits. LB changes the camera. Start pauses.",
+    "NeedsTuning": false
+  },
+  {
+    "Key": "classic",
+    "Title": "Classic Controller",
+    "File": "classic.ini",
+    "Kind": "Wii",
+    "Help": "Xbox buttons map to Classic A/B/X/Y. Sticks map directly. LT / RT = L / R. LB / RB = ZL / ZR. For Super Mario Galaxy 4K, the existing Classic Controller mod is retained.",
+    "NeedsTuning": false
+  },
+  {
+    "Key": "wii-nunchuk",
+    "Title": "Wii Remote + Nunchuk",
+    "File": "wii-nunchuk.ini",
+    "Kind": "Wii",
+    "Help": "A confirms. RT = Wii B. Left stick moves the Nunchuk / menu pointer. LT = Nunchuk Z; LB = Nunchuk C. X / Y = Wii 1 / 2. Start / Back = plus / minus. Customize this layout for unfamiliar games.",
+    "NeedsTuning": true
+  },
+  {
+    "Key": "wii-remote",
+    "Title": "Wii Remote",
+    "File": "wii-remote.ini",
+    "Kind": "Wii",
+    "Help": "A confirms. RT = Wii B. Left stick points. X / Y = Wii 1 / 2. Start / Back = plus / minus. No Nunchuk. Customize for unfamiliar games.",
+    "NeedsTuning": true
+  }
+]

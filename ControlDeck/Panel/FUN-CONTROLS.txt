@@ -1,0 +1,49 @@
+DOLPHIN FUN CONTROLS
+
+Open the panel, select Wii Sports Resort, then Fun controls.
+
+Speed & looks
+Type an exact speed from 0.05x to 1000x, pick a preset up to 100x,
+or choose Unlimited. Unlimited runs as fast as this PC can manage.
+High targets do not guarantee the PC can reach that speed.
+Speed-first graphics stages native resolution and disables VSync.
+Choose from the visual filters bundled with Dolphin, including cartoon,
+inverted colors, black and white, acid trip, night vision, and ASCII art.
+Click Save speed, looks & cheat switches, then relaunch the game.
+The 1x preset returns the game to normal speed on its next launch.
+
+Resort toys
+Eight shortcuts cover cycling stamina / first place, flyover teleporting,
+golf ball movement, swordplay health, dogfight time, table tennis scoring,
+and basketball scoring. The switches stage community cheats; Save and
+relaunch to enable them. These codes are not play-tested for your revision.
+All cheats includes each author's full notes and the remaining codes.
+Existing saves are backed up when enabling a new cheat.
+
+Motion tuning
+Choose a sport. Adjust swing strength, reset speed, travel, arc, spin/tilt,
+deadzone, and bowling spin inversion. Gentle, Classic feel and Wild are
+starting points. Save this event's motion tuning, select that event in
+the main panel, and click Sync controls. Both players get the tuning while
+their controller assignments, RT grip and existing motion bindings stay.
+Changes are saved as a custom event profile with configuration backups.
+
+Live tools
+Existing slower / faster controls change the live target by 10 percentage
+points. Pause, screenshots, slot-10 quick saves, free camera and mute remain.
+Those buttons act only when clicked by the user.
+
+HEADLESS COMMANDS (NO DESKTOP INPUT)
+Use C:\Dolphin\Tools\Fun-Control.ps1 to read or save settings directly.
+Examples:
+  Fun-Control.ps1 -GameId RZTE01 -Status
+  Fun-Control.ps1 -GameId RZTE01 -Speed 20
+  Fun-Control.ps1 -GameId RZTE01 -Unlimited
+  Fun-Control.ps1 -GameId RZTE01 -Speed 1 -Effect normal
+  Fun-Control.ps1 -GameId RZTE01 -Effect invert -Resolution 1
+These commands save next-launch settings and never send desktop input.
+
+UPDATE
+If the panel was already open during installation, close it and reopen it
+once. The pending update installs automatically after the old panel closes.
+Your Dolphin game does not need to close for the panel update.

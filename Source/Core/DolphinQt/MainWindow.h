@@ -28,6 +28,7 @@ class BreakpointWidget;
 struct BootParameters;
 class CheatsManager;
 class CodeWidget;
+class ControlDeckBridge;
 class DiscordHandler;
 class DragEnterEvent;
 class FreeLookWindow;
@@ -96,6 +97,8 @@ signals:
   void RecordingStatusChanged(bool recording);
 
 private:
+  void InitControlDeck();
+  ControlDeckBridge* m_control_deck = nullptr;
   void Open();
   void RefreshGameList();
   void Play(const std::optional<std::string>& savestate_path = {});
