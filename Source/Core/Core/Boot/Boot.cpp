@@ -25,6 +25,7 @@
 #include "Common/FileUtil.h"
 #include "Common/Hash.h"
 #include "Common/IOFile.h"
+#include "Common/IniFile.h"
 #include "Common/Logging/Log.h"
 #include "Common/MsgHandler.h"
 #include "Common/StringUtil.h"
@@ -192,6 +193,42 @@ std::unique_ptr<BootParameters> BootParameters::GenerateFromFile(std::string boo
 
 // This overlay changes only the gain bytes of named music cues. Verify the original
 // archive index before applying offsets so a remixed disc cannot mute unrelated data.
+static bool HasExpectedMusicIndexes(const DiscIO::VolumeDisc& disc, bool muted)
+{
+  static constexpr struct Archive
+  {
+    const char* path;
+    size_t index_size;
+    const char* original;
+    const char* muted;
+  } archives[] = {
+      {"Sound/RPBowScene/rp_Bow_sound.brsar", 28704, "4C8088BDD4450DAF6095CDCA4DD742DDD598C303",
+       "A3B8B30CFAA455C857CCD91CBCB37ECAC3737A4F"},
+      {"Sound/RPBoxScene/rp_Box_sound.brsar", 45248, "DAE9822861D608B268870B7D336FF44CCFABCD11",
+       "1F0C4194B64E6AB347B42CB574994394758211EB"},
+      {"Sound/RPBsbScene/US/rp_Bsb_sound.brsar", 31424, "A1F1A721774EEB248810FB509E3687C0467E7BD9",
+       "22BE74D386B15631B25FB89E9FDCF956A63B2E95"},
+      {"Sound/RPGolScene/US/rp_Gol_sound.brsar", 36960, "913F1F23848D98ECCE6D77FA5D0F2A295D57CFFB",
+       "7D68A2DD55EA5787F7842D374FC783F2A6E66261"},
+      {"Sound/RPSportsCommon/rp_Common_Sports.brsar", 15104, "AED9B9F43AEF19B51A4120101B69E2B2C1715603",
+       "0C1D5A6926AB711C4B6EC4AB13AC642CF0CC955C"},
+      {"Sound/RPTnsScene/rp_Tns_sound.brsar", 30304, "0F6B02635685F22D7973A7001E80395662A390EE",
+       "D29D6802BA14102825527B09699D9ED938415190"},
+  };
+  for (const auto& archive : archives)
+  {
+    std::vector<u8> index(archive.index_size);
+    if (DiscIO::ReadFile(disc, disc.GetGamePartition(), archive.path, index.data(), index.size()) !=
+            index.size() ||
+        Common::SHA1::DigestToString(Common::SHA1::CalculateDigest(index)) !=
+            (muted ? archive.muted : archive.original))
+    {
+      return false;
+    }
+  }
+  return true;
+}
+
 static bool ApplyWiiSportsMusicSetting(BootParameters* boot, const DiscIO::VolumeDisc& disc)
 {
   if (disc.GetGameID() != "RSPE01" || disc.GetRevision() != 1)
@@ -202,30 +239,11 @@ static bool ApplyWiiSportsMusicSetting(BootParameters* boot, const DiscIO::Volum
   if (!muted)
     return true;
 
-  static constexpr struct Archive
+  if (!HasExpectedMusicIndexes(disc, false))
   {
-    const char* path;
-    size_t index_size;
-    const char* sha1;
-  } archives[] = {
-      {"Sound/RPBowScene/rp_Bow_sound.brsar", 28704, "4C8088BDD4450DAF6095CDCA4DD742DDD598C303"},
-      {"Sound/RPBoxScene/rp_Box_sound.brsar", 45248, "DAE9822861D608B268870B7D336FF44CCFABCD11"},
-      {"Sound/RPBsbScene/US/rp_Bsb_sound.brsar", 31424, "A1F1A721774EEB248810FB509E3687C0467E7BD9"},
-      {"Sound/RPGolScene/US/rp_Gol_sound.brsar", 36960, "913F1F23848D98ECCE6D77FA5D0F2A295D57CFFB"},
-      {"Sound/RPSportsCommon/rp_Common_Sports.brsar", 15104, "AED9B9F43AEF19B51A4120101B69E2B2C1715603"},
-      {"Sound/RPTnsScene/rp_Tns_sound.brsar", 30304, "0F6B02635685F22D7973A7001E80395662A390EE"},
-  };
-  for (const auto& archive : archives)
-  {
-    std::vector<u8> index(archive.index_size);
-    if (DiscIO::ReadFile(disc, disc.GetGamePartition(), archive.path, index.data(), index.size()) !=
-            index.size() ||
-        Common::SHA1::DigestToString(Common::SHA1::CalculateDigest(index)) != archive.sha1)
-    {
-      PanicAlertFmtT("This Wii Sports sound archive differs from the supported edition. Turn off "
-                     "Mute music in the admin panel to start the game.");
-      return false;
-    }
+    PanicAlertFmtT("This Wii Sports sound archive differs from the supported edition. Turn off "
+                   "Mute music in the admin panel to start the game.");
+    return false;
   }
   const auto root = File::GetSysDirectory() + "ControlDeck";
   DiscIO::GameModDescriptorRiivolution descriptor;
@@ -239,6 +257,14 @@ static bool ApplyWiiSportsMusicSetting(BootParameters* boot, const DiscIO::Volum
     return false;
   }
   AddRiivolutionPatches(boot, std::move(patches));
+  const auto& result = std::get<BootParameters::Disc>(boot->parameters).volume;
+  if (!result || !HasExpectedMusicIndexes(*result, true))
+  {
+    PanicAlertFmtT("Dolphin could not apply the Wii Sports music setting. Reinstall the Control "
+                   "Deck update or turn off Mute music.");
+    return false;
+  }
+  INFO_LOG_FMT(BOOT, "Wii Sports music muted; verified all six sound archive indexes");
   return true;
 }
 

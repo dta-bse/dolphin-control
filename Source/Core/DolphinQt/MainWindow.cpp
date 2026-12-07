@@ -495,6 +495,20 @@ void MainWindow::InitControlDeck()
           Config::SetCurrent(Config::MAIN_AUDIO_MUTED, !Config::Get(Config::MAIN_AUDIO_MUTED));
           return ok(Config::Get(Config::MAIN_AUDIO_MUTED));
         }
+        if (method == QStringLiteral("game_audio_set"))
+        {
+          if (params.value(QStringLiteral("game_id")).toString() !=
+              QString::fromStdString(SConfig::GetInstance().GetGameID()))
+            return error(QStringLiteral("These sound settings belong to another game."));
+          const auto muted = params.value(QStringLiteral("muted"));
+          const auto volume = params.value(QStringLiteral("volume"));
+          const int percent = volume.toInt(-1);
+          if (!muted.isBool() || percent < 0 || percent > 100)
+            return error(QStringLiteral("Choose a mute state and a volume from 0 to 100."));
+          Config::SetCurrent(Config::MAIN_AUDIO_MUTED, muted.toBool());
+          Config::SetCurrent(Config::MAIN_AUDIO_VOLUME, percent);
+          return ok(QStringLiteral("Game audio updated"));
+        }
         if (method == QStringLiteral("freelook_toggle"))
         {
           Config::SetCurrent(Config::FREE_LOOK_ENABLED, !Config::Get(Config::FREE_LOOK_ENABLED));
