@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "DolphinQt/MainWindow.h"
+#include "AudioCommon/AudioCommon.h"
 
 #include <QApplication>
 #include <QCloseEvent>
@@ -507,6 +508,7 @@ void MainWindow::InitControlDeck()
             return error(QStringLiteral("Choose a mute state and a volume from 0 to 100."));
           Config::SetCurrent(Config::MAIN_AUDIO_MUTED, muted.toBool());
           Config::SetCurrent(Config::MAIN_AUDIO_VOLUME, percent);
+          AudioCommon::UpdateSoundStream(m_system);
           return ok(QStringLiteral("Game audio updated"));
         }
         if (method == QStringLiteral("freelook_toggle"))

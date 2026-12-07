@@ -24,6 +24,8 @@ Preset details: Resort bowling holds **RT**, right stick down then forward/up, w
 
 The panel reads the console family from DolphinTool and keeps custom controller mappings when migrating older presets. Visible games use Dolphin's local cover cache. Missing covers load from GameTDB in the background, with Dolphin's console icon available offline. Cover requests contain the game ID and region. The game metadata cache and downloaded covers stay on the PC.
 
+In the library, select **Wii Sports → Sound** to adjust its volume or mute all sound. The US revision 1 release also has **Mute music**. This silences the soundtrack and fanfares on the next launch, while preserving effects and voices. The emulator applies the change to a virtual disc and verifies the six sound indexes. The original disc image stays intact. Master volume and mute can change during play in the updated emulator.
+
 ## Sync between PCs
 
 The open panel checks GitHub 15 seconds after launch and every 10 minutes. The sidebar shows the installed version and offers **Update now** when a newer release is ready. **Updates** also checks on demand and links to the release notes. Installation waits for the emulator and panel to close. Select **Reopen panel after installation** to return to the library afterward. Each release records its source commit in `ControlDeck/version.json`.
@@ -36,7 +38,7 @@ Install Visual Studio 2022 Build Tools with C++ and Windows SDK 22621 or newer, 
 
 ```powershell
 .\ControlDeck\Build.ps1
-.\ControlDeck\Package.ps1 -Tag v0.1.5
+.\ControlDeck\Package.ps1 -Tag v0.1.6
 ```
 
 The package is assembled from clean build output and a strict app-file list. It never packages an installed `User` folder or game library. A tag push builds/tests on Windows and publishes a ZIP plus checksum manifest. GitHub automatically provides the corresponding source archive. Review `source_guard.py` before adding distributable assets.

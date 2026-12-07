@@ -37,6 +37,8 @@ namespace DolphinPanel
         public bool? ShowSpeed { get; set; }
         public bool? VSync { get; set; }
         public bool? Muted { get; set; }
+        public bool? MusicMuted { get; set; }
+        public int? Volume { get; set; }
         public bool ReadOnly { get; set; }
     }
 
@@ -189,9 +191,11 @@ namespace DolphinPanel
                         string backup=Path.Combine(Store.AppRoot,"Backups","Fun commands",DateTime.Now.ToString("yyyyMMdd-HHmmss-fff")+"-"+game.Id+".ini");
                         Directory.CreateDirectory(Path.GetDirectoryName(backup));System.IO.File.Copy(file,backup);
                     }
-                    var ini=new Ini(file);Write(ini,prefs);ini.Save(file);
+                    var ini=new Ini(file);SportsAudio.Write(ini,game,command.Volume,command.MusicMuted);Write(ini,prefs);ini.Save(file);
                 }
-                Store.Atomic(response,Store.Json.Serialize(new {Success=true,GameId=game.Id,Preferences=prefs,Apply="Speed and graphics apply on the next game launch. No desktop input was sent."}));
+                var audio=new Ini(GameFile(game));
+                Store.Atomic(response,Store.Json.Serialize(new {Success=true,GameId=game.Id,Preferences=prefs,Volume=SportsAudio.Volume(audio),
+                    MusicMuted=SportsAudio.Supported(game)?(bool?)SportsAudio.MusicMuted(audio):null,Apply="Saved settings apply on the next game launch."}));
             }
             catch(Exception ex){Store.Atomic(response,Store.Json.Serialize(new {Success=false,Error=ex.Message}));throw;}
         }
@@ -201,6 +205,12 @@ namespace DolphinPanel
             foreach(decimal invalid in new[]{-1m,0.01m,1000.01m})
             {bool rejected=false;try{SpeedText(invalid);}catch(ArgumentOutOfRangeException){rejected=true;}if(!rejected)throw new Exception("Invalid speed was accepted.");}
             var ini=new Ini("");ini.Set("Controls","WiimoteProfile1","keep-player-one");ini.Set("Video_Settings","HiresTextures","True");
+            var sports=new Game{Id="RSPE01",Revision=1};
+            SportsAudio.Write(ini,sports,62,true);ini.Set("DSP","Muted","True");
+            if(!SportsAudio.MusicMuted(ini) || SportsAudio.Volume(ini)!=62)throw new Exception("Wii Sports audio did not round-trip.");
+            SportsAudio.Write(ini,sports,null,false);
+            if(SportsAudio.MusicMuted(ini) || ini.Get("DSP","Muted","")!="True" || SportsAudio.Volume(ini)!=62)throw new Exception("Music changed the separate master mix.");
+            if(SportsAudio.Supported(new Game{Id="RZTE01",Revision=1}) || SportsAudio.Supported(new Game{Id="RSPE01",Revision=0}))throw new Exception("Music option leaked to another game or revision.");
             FunData.Replace(ini,"Gecko_Enabled",new[]{"$Existing cheat"});
             var prefs=new LabPreferences{Speed=37.25m,Shader="invert",Resolution=1,ShowSpeed=true,Muted=true};Write(ini,prefs);
             if(ini.Get("Core","EmulationSpeed","")!="37.25" || ini.Get("Video_Enhancements","PostProcessingShader","")!="invert" || ini.Get("Controls","WiimoteProfile1","")!="keep-player-one" || !FunData.Raw(ini,"Gecko_Enabled").Contains("$Existing cheat") || ini.Get("Video_Settings","HiresTextures","")!="True")throw new Exception("Fun settings overwrote unrelated settings.");

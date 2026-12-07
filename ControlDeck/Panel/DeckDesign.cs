@@ -157,7 +157,8 @@ namespace DolphinPanel
             eyebrow=LabelAt(hero,"WII  /  YOUR LIBRARY",25,19,620,22,8,Color.FromArgb(139,196,242));
             heading=LabelAt(hero,"Choose your next game",24,49,663,64,24,Color.White);heading.Font=new Font("Segoe UI Semibold",24);
             subtitle=LabelAt(hero,"",26,116,644,31,10,Color.FromArgb(166,190,217));
-            runtimeLabel=LabelAt(hero,"Ready when you are",26,158,654,25,10,Color.FromArgb(133,217,206));
+            runtimeLabel=LabelAt(hero,"Ready when you are",26,158,498,25,10,Color.FromArgb(133,217,206));
+            soundButton=ButtonAt(hero,"Sound",538,151,126,32,delegate{OpenSportsSound();},false);soundButton.Visible=false;
             cover=new PictureBox{Bounds=new Rectangle(718,17,128,164),SizeMode=PictureBoxSizeMode.Zoom,BackColor=Color.Transparent};hero.Controls.Add(cover);
             eventCard=Card(this,306,240,868,130,false);
             modeLabel=LabelAt(eventCard,"1   PICK AN EVENT",24,17,420,23,9,Color.FromArgb(164,187,213));
@@ -231,6 +232,7 @@ namespace DolphinPanel
         void RenderDashboard()
         {
             var game=Selected;if(game==null)return;cover.Image=Cover(game);
+            soundButton.Visible=!game.Missing && game.Id.StartsWith("RSP");
             eyebrow.Text=game.Platform.ToUpperInvariant()+"   /   LIBRARY";
             subtitle.Text=game.Missing?"Import the game file to play":game.Id+"   ·   "+Path.GetExtension(game.Path).TrimStart('.').ToUpperInvariant();
             modeLabel.Text=game.IsSports?"1   PICK AN EVENT":"1   CONTROLLER LAYOUT";

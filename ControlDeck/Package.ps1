@@ -1,4 +1,4 @@
-param([ValidatePattern('^v\d+\.\d+\.\d+([-.][a-zA-Z0-9.]+)?$')][string]$Tag='v0.1.5')
+param([ValidatePattern('^v\d+\.\d+\.\d+([-.][a-zA-Z0-9.]+)?$')][string]$Tag='v0.1.6')
 $ErrorActionPreference='Stop'
 $sourceRoot=Split-Path -Parent $PSScriptRoot
 $stage=Join-Path $PSScriptRoot ('staging\'+[Guid]::NewGuid().ToString('N'))
