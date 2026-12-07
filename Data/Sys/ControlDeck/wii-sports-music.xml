@@ -1,0 +1,136 @@
+<wiidisc version="1">
+  <id game="RSP" developer="01" version="1">
+    <region type="E" />
+  </id>
+  <options>
+    <section name="Audio">
+      <option name="Music" default="1">
+        <choice name="Muted">
+          <patch id="music-gain" />
+        </choice>
+      </option>
+    </section>
+  </options>
+  <patch id="music-gain">
+    <!-- rp_Bow_sound.brsar -->
+    <file disc="/Sound/RPBowScene/rp_Bow_sound.brsar" external="/zero.bin" offset="0x47d0" length="1" resize="false" />
+    <file disc="/Sound/RPBowScene/rp_Bow_sound.brsar" external="/zero.bin" offset="0x4814" length="1" resize="false" />
+    <file disc="/Sound/RPBowScene/rp_Bow_sound.brsar" external="/zero.bin" offset="0x4858" length="1" resize="false" />
+    <file disc="/Sound/RPBowScene/rp_Bow_sound.brsar" external="/zero.bin" offset="0x489c" length="1" resize="false" />
+    <file disc="/Sound/RPBowScene/rp_Bow_sound.brsar" external="/zero.bin" offset="0x48e0" length="1" resize="false" />
+    <file disc="/Sound/RPBowScene/rp_Bow_sound.brsar" external="/zero.bin" offset="0x4924" length="1" resize="false" />
+    <file disc="/Sound/RPBowScene/rp_Bow_sound.brsar" external="/zero.bin" offset="0x4968" length="1" resize="false" />
+    <file disc="/Sound/RPBowScene/rp_Bow_sound.brsar" external="/zero.bin" offset="0x49b0" length="1" resize="false" />
+    <file disc="/Sound/RPBowScene/rp_Bow_sound.brsar" external="/zero.bin" offset="0x49f8" length="1" resize="false" />
+    <file disc="/Sound/RPBowScene/rp_Bow_sound.brsar" external="/zero.bin" offset="0x4a40" length="1" resize="false" />
+    <file disc="/Sound/RPBowScene/rp_Bow_sound.brsar" external="/zero.bin" offset="0x4a88" length="1" resize="false" />
+    <file disc="/Sound/RPBowScene/rp_Bow_sound.brsar" external="/zero.bin" offset="0x4ad0" length="1" resize="false" />
+    <file disc="/Sound/RPBowScene/rp_Bow_sound.brsar" external="/zero.bin" offset="0x4b18" length="1" resize="false" />
+    <file disc="/Sound/RPBowScene/rp_Bow_sound.brsar" external="/zero.bin" offset="0x4f88" length="1" resize="false" />
+    <file disc="/Sound/RPBowScene/rp_Bow_sound.brsar" external="/zero.bin" offset="0x4fd0" length="1" resize="false" />
+    <file disc="/Sound/RPBowScene/rp_Bow_sound.brsar" external="/zero.bin" offset="0x5018" length="1" resize="false" />
+    <file disc="/Sound/RPBowScene/rp_Bow_sound.brsar" external="/zero.bin" offset="0x5060" length="1" resize="false" />
+    <file disc="/Sound/RPBowScene/rp_Bow_sound.brsar" external="/zero.bin" offset="0x60b0" length="1" resize="false" />
+    <file disc="/Sound/RPBowScene/rp_Bow_sound.brsar" external="/zero.bin" offset="0x60f4" length="1" resize="false" />
+    <file disc="/Sound/RPBowScene/rp_Bow_sound.brsar" external="/zero.bin" offset="0x6138" length="1" resize="false" />
+    <file disc="/Sound/RPBowScene/rp_Bow_sound.brsar" external="/zero.bin" offset="0x617c" length="1" resize="false" />
+    <!-- rp_Box_sound.brsar -->
+    <file disc="/Sound/RPBoxScene/rp_Box_sound.brsar" external="/zero.bin" offset="0x7fdc" length="1" resize="false" />
+    <file disc="/Sound/RPBoxScene/rp_Box_sound.brsar" external="/zero.bin" offset="0x8020" length="1" resize="false" />
+    <file disc="/Sound/RPBoxScene/rp_Box_sound.brsar" external="/zero.bin" offset="0x8064" length="1" resize="false" />
+    <file disc="/Sound/RPBoxScene/rp_Box_sound.brsar" external="/zero.bin" offset="0x80a8" length="1" resize="false" />
+    <file disc="/Sound/RPBoxScene/rp_Box_sound.brsar" external="/zero.bin" offset="0x80ec" length="1" resize="false" />
+    <file disc="/Sound/RPBoxScene/rp_Box_sound.brsar" external="/zero.bin" offset="0x8130" length="1" resize="false" />
+    <file disc="/Sound/RPBoxScene/rp_Box_sound.brsar" external="/zero.bin" offset="0x8178" length="1" resize="false" />
+    <file disc="/Sound/RPBoxScene/rp_Box_sound.brsar" external="/zero.bin" offset="0x81c0" length="1" resize="false" />
+    <file disc="/Sound/RPBoxScene/rp_Box_sound.brsar" external="/zero.bin" offset="0x8ffc" length="1" resize="false" />
+    <file disc="/Sound/RPBoxScene/rp_Box_sound.brsar" external="/zero.bin" offset="0x9044" length="1" resize="false" />
+    <file disc="/Sound/RPBoxScene/rp_Box_sound.brsar" external="/zero.bin" offset="0x908c" length="1" resize="false" />
+    <file disc="/Sound/RPBoxScene/rp_Box_sound.brsar" external="/zero.bin" offset="0x90d4" length="1" resize="false" />
+    <file disc="/Sound/RPBoxScene/rp_Box_sound.brsar" external="/zero.bin" offset="0xa124" length="1" resize="false" />
+    <file disc="/Sound/RPBoxScene/rp_Box_sound.brsar" external="/zero.bin" offset="0xa168" length="1" resize="false" />
+    <file disc="/Sound/RPBoxScene/rp_Box_sound.brsar" external="/zero.bin" offset="0xa1ac" length="1" resize="false" />
+    <file disc="/Sound/RPBoxScene/rp_Box_sound.brsar" external="/zero.bin" offset="0xa1f0" length="1" resize="false" />
+    <!-- rp_Bsb_sound.brsar -->
+    <file disc="/Sound/RPBsbScene/US/rp_Bsb_sound.brsar" external="/zero.bin" offset="0x4e98" length="1" resize="false" />
+    <file disc="/Sound/RPBsbScene/US/rp_Bsb_sound.brsar" external="/zero.bin" offset="0x4edc" length="1" resize="false" />
+    <file disc="/Sound/RPBsbScene/US/rp_Bsb_sound.brsar" external="/zero.bin" offset="0x4f20" length="1" resize="false" />
+    <file disc="/Sound/RPBsbScene/US/rp_Bsb_sound.brsar" external="/zero.bin" offset="0x4f64" length="1" resize="false" />
+    <file disc="/Sound/RPBsbScene/US/rp_Bsb_sound.brsar" external="/zero.bin" offset="0x4fa8" length="1" resize="false" />
+    <file disc="/Sound/RPBsbScene/US/rp_Bsb_sound.brsar" external="/zero.bin" offset="0x4fec" length="1" resize="false" />
+    <file disc="/Sound/RPBsbScene/US/rp_Bsb_sound.brsar" external="/zero.bin" offset="0x5034" length="1" resize="false" />
+    <file disc="/Sound/RPBsbScene/US/rp_Bsb_sound.brsar" external="/zero.bin" offset="0x507c" length="1" resize="false" />
+    <file disc="/Sound/RPBsbScene/US/rp_Bsb_sound.brsar" external="/zero.bin" offset="0x50c4" length="1" resize="false" />
+    <file disc="/Sound/RPBsbScene/US/rp_Bsb_sound.brsar" external="/zero.bin" offset="0x510c" length="1" resize="false" />
+    <file disc="/Sound/RPBsbScene/US/rp_Bsb_sound.brsar" external="/zero.bin" offset="0x5154" length="1" resize="false" />
+    <file disc="/Sound/RPBsbScene/US/rp_Bsb_sound.brsar" external="/zero.bin" offset="0x519c" length="1" resize="false" />
+    <file disc="/Sound/RPBsbScene/US/rp_Bsb_sound.brsar" external="/zero.bin" offset="0x59e8" length="1" resize="false" />
+    <file disc="/Sound/RPBsbScene/US/rp_Bsb_sound.brsar" external="/zero.bin" offset="0x5a30" length="1" resize="false" />
+    <file disc="/Sound/RPBsbScene/US/rp_Bsb_sound.brsar" external="/zero.bin" offset="0x5a78" length="1" resize="false" />
+    <file disc="/Sound/RPBsbScene/US/rp_Bsb_sound.brsar" external="/zero.bin" offset="0x5ac0" length="1" resize="false" />
+    <file disc="/Sound/RPBsbScene/US/rp_Bsb_sound.brsar" external="/zero.bin" offset="0x6bf4" length="1" resize="false" />
+    <file disc="/Sound/RPBsbScene/US/rp_Bsb_sound.brsar" external="/zero.bin" offset="0x6c38" length="1" resize="false" />
+    <file disc="/Sound/RPBsbScene/US/rp_Bsb_sound.brsar" external="/zero.bin" offset="0x6c7c" length="1" resize="false" />
+    <file disc="/Sound/RPBsbScene/US/rp_Bsb_sound.brsar" external="/zero.bin" offset="0x6cc0" length="1" resize="false" />
+    <!-- rp_Gol_sound.brsar -->
+    <file disc="/Sound/RPGolScene/US/rp_Gol_sound.brsar" external="/zero.bin" offset="0x6440" length="1" resize="false" />
+    <file disc="/Sound/RPGolScene/US/rp_Gol_sound.brsar" external="/zero.bin" offset="0x6484" length="1" resize="false" />
+    <file disc="/Sound/RPGolScene/US/rp_Gol_sound.brsar" external="/zero.bin" offset="0x64c8" length="1" resize="false" />
+    <file disc="/Sound/RPGolScene/US/rp_Gol_sound.brsar" external="/zero.bin" offset="0x650c" length="1" resize="false" />
+    <file disc="/Sound/RPGolScene/US/rp_Gol_sound.brsar" external="/zero.bin" offset="0x6550" length="1" resize="false" />
+    <file disc="/Sound/RPGolScene/US/rp_Gol_sound.brsar" external="/zero.bin" offset="0x6594" length="1" resize="false" />
+    <file disc="/Sound/RPGolScene/US/rp_Gol_sound.brsar" external="/zero.bin" offset="0x65d8" length="1" resize="false" />
+    <file disc="/Sound/RPGolScene/US/rp_Gol_sound.brsar" external="/zero.bin" offset="0x661c" length="1" resize="false" />
+    <file disc="/Sound/RPGolScene/US/rp_Gol_sound.brsar" external="/zero.bin" offset="0x6664" length="1" resize="false" />
+    <file disc="/Sound/RPGolScene/US/rp_Gol_sound.brsar" external="/zero.bin" offset="0x66ac" length="1" resize="false" />
+    <file disc="/Sound/RPGolScene/US/rp_Gol_sound.brsar" external="/zero.bin" offset="0x66f4" length="1" resize="false" />
+    <file disc="/Sound/RPGolScene/US/rp_Gol_sound.brsar" external="/zero.bin" offset="0x673c" length="1" resize="false" />
+    <file disc="/Sound/RPGolScene/US/rp_Gol_sound.brsar" external="/zero.bin" offset="0x6784" length="1" resize="false" />
+    <file disc="/Sound/RPGolScene/US/rp_Gol_sound.brsar" external="/zero.bin" offset="0x67cc" length="1" resize="false" />
+    <file disc="/Sound/RPGolScene/US/rp_Gol_sound.brsar" external="/zero.bin" offset="0x6814" length="1" resize="false" />
+    <file disc="/Sound/RPGolScene/US/rp_Gol_sound.brsar" external="/zero.bin" offset="0x685c" length="1" resize="false" />
+    <file disc="/Sound/RPGolScene/US/rp_Gol_sound.brsar" external="/zero.bin" offset="0x68a4" length="1" resize="false" />
+    <file disc="/Sound/RPGolScene/US/rp_Gol_sound.brsar" external="/zero.bin" offset="0x68ec" length="1" resize="false" />
+    <file disc="/Sound/RPGolScene/US/rp_Gol_sound.brsar" external="/zero.bin" offset="0x6934" length="1" resize="false" />
+    <file disc="/Sound/RPGolScene/US/rp_Gol_sound.brsar" external="/zero.bin" offset="0x697c" length="1" resize="false" />
+    <file disc="/Sound/RPGolScene/US/rp_Gol_sound.brsar" external="/zero.bin" offset="0x69c4" length="1" resize="false" />
+    <file disc="/Sound/RPGolScene/US/rp_Gol_sound.brsar" external="/zero.bin" offset="0x6a0c" length="1" resize="false" />
+    <file disc="/Sound/RPGolScene/US/rp_Gol_sound.brsar" external="/zero.bin" offset="0x6fac" length="1" resize="false" />
+    <file disc="/Sound/RPGolScene/US/rp_Gol_sound.brsar" external="/zero.bin" offset="0x6ff4" length="1" resize="false" />
+    <file disc="/Sound/RPGolScene/US/rp_Gol_sound.brsar" external="/zero.bin" offset="0x703c" length="1" resize="false" />
+    <file disc="/Sound/RPGolScene/US/rp_Gol_sound.brsar" external="/zero.bin" offset="0x7084" length="1" resize="false" />
+    <file disc="/Sound/RPGolScene/US/rp_Gol_sound.brsar" external="/zero.bin" offset="0x80d4" length="1" resize="false" />
+    <file disc="/Sound/RPGolScene/US/rp_Gol_sound.brsar" external="/zero.bin" offset="0x8118" length="1" resize="false" />
+    <file disc="/Sound/RPGolScene/US/rp_Gol_sound.brsar" external="/zero.bin" offset="0x815c" length="1" resize="false" />
+    <file disc="/Sound/RPGolScene/US/rp_Gol_sound.brsar" external="/zero.bin" offset="0x81a0" length="1" resize="false" />
+    <!-- rp_Common_Sports.brsar -->
+    <file disc="/Sound/RPSportsCommon/rp_Common_Sports.brsar" external="/zero.bin" offset="0x1e78" length="1" resize="false" />
+    <file disc="/Sound/RPSportsCommon/rp_Common_Sports.brsar" external="/zero.bin" offset="0x1ebc" length="1" resize="false" />
+    <file disc="/Sound/RPSportsCommon/rp_Common_Sports.brsar" external="/zero.bin" offset="0x1f00" length="1" resize="false" />
+    <file disc="/Sound/RPSportsCommon/rp_Common_Sports.brsar" external="/zero.bin" offset="0x1f44" length="1" resize="false" />
+    <file disc="/Sound/RPSportsCommon/rp_Common_Sports.brsar" external="/zero.bin" offset="0x1f88" length="1" resize="false" />
+    <file disc="/Sound/RPSportsCommon/rp_Common_Sports.brsar" external="/zero.bin" offset="0x1fcc" length="1" resize="false" />
+    <file disc="/Sound/RPSportsCommon/rp_Common_Sports.brsar" external="/zero.bin" offset="0x2010" length="1" resize="false" />
+    <file disc="/Sound/RPSportsCommon/rp_Common_Sports.brsar" external="/zero.bin" offset="0x2054" length="1" resize="false" />
+    <file disc="/Sound/RPSportsCommon/rp_Common_Sports.brsar" external="/zero.bin" offset="0x2098" length="1" resize="false" />
+    <file disc="/Sound/RPSportsCommon/rp_Common_Sports.brsar" external="/zero.bin" offset="0x20dc" length="1" resize="false" />
+    <file disc="/Sound/RPSportsCommon/rp_Common_Sports.brsar" external="/zero.bin" offset="0x2120" length="1" resize="false" />
+    <!-- rp_Tns_sound.brsar -->
+    <file disc="/Sound/RPTnsScene/rp_Tns_sound.brsar" external="/zero.bin" offset="0x4af0" length="1" resize="false" />
+    <file disc="/Sound/RPTnsScene/rp_Tns_sound.brsar" external="/zero.bin" offset="0x4b34" length="1" resize="false" />
+    <file disc="/Sound/RPTnsScene/rp_Tns_sound.brsar" external="/zero.bin" offset="0x4b78" length="1" resize="false" />
+    <file disc="/Sound/RPTnsScene/rp_Tns_sound.brsar" external="/zero.bin" offset="0x4bbc" length="1" resize="false" />
+    <file disc="/Sound/RPTnsScene/rp_Tns_sound.brsar" external="/zero.bin" offset="0x4c00" length="1" resize="false" />
+    <file disc="/Sound/RPTnsScene/rp_Tns_sound.brsar" external="/zero.bin" offset="0x4c44" length="1" resize="false" />
+    <file disc="/Sound/RPTnsScene/rp_Tns_sound.brsar" external="/zero.bin" offset="0x4c88" length="1" resize="false" />
+    <file disc="/Sound/RPTnsScene/rp_Tns_sound.brsar" external="/zero.bin" offset="0x4ccc" length="1" resize="false" />
+    <file disc="/Sound/RPTnsScene/rp_Tns_sound.brsar" external="/zero.bin" offset="0x55fc" length="1" resize="false" />
+    <file disc="/Sound/RPTnsScene/rp_Tns_sound.brsar" external="/zero.bin" offset="0x5644" length="1" resize="false" />
+    <file disc="/Sound/RPTnsScene/rp_Tns_sound.brsar" external="/zero.bin" offset="0x568c" length="1" resize="false" />
+    <file disc="/Sound/RPTnsScene/rp_Tns_sound.brsar" external="/zero.bin" offset="0x56d4" length="1" resize="false" />
+    <file disc="/Sound/RPTnsScene/rp_Tns_sound.brsar" external="/zero.bin" offset="0x6724" length="1" resize="false" />
+    <file disc="/Sound/RPTnsScene/rp_Tns_sound.brsar" external="/zero.bin" offset="0x6768" length="1" resize="false" />
+    <file disc="/Sound/RPTnsScene/rp_Tns_sound.brsar" external="/zero.bin" offset="0x67ac" length="1" resize="false" />
+    <file disc="/Sound/RPTnsScene/rp_Tns_sound.brsar" external="/zero.bin" offset="0x67f0" length="1" resize="false" />
+  </patch>
+</wiidisc>

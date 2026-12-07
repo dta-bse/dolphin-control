@@ -21,6 +21,7 @@
 #include "Common/CommonPaths.h"
 #include "Common/CommonTypes.h"
 #include "Common/Config/Config.h"
+#include "Common/Crypto/SHA1.h"
 #include "Common/FileUtil.h"
 #include "Common/Hash.h"
 #include "Common/IOFile.h"
@@ -55,6 +56,7 @@
 #include "Core/System.h"
 
 #include "DiscIO/Enums.h"
+#include "DiscIO/DiscExtractor.h"
 #include "DiscIO/GameModDescriptor.h"
 #include "DiscIO/RiivolutionParser.h"
 #include "DiscIO/RiivolutionPatcher.h"
@@ -188,6 +190,58 @@ std::unique_ptr<BootParameters> BootParameters::GenerateFromFile(std::string boo
                           std::move(boot_session_data_));
 }
 
+// This overlay changes only the gain bytes of named music cues. Verify the original
+// archive index before applying offsets so a remixed disc cannot mute unrelated data.
+static bool ApplyWiiSportsMusicSetting(BootParameters* boot, const DiscIO::VolumeDisc& disc)
+{
+  if (disc.GetGameID() != "RSPE01" || disc.GetRevision() != 1)
+    return true;
+  bool muted = false;
+  auto ini = SConfig::LoadGameIni("RSPE01", 1);
+  ini.GetIfExists("Main.ControlDeck", "MuteMusic", &muted);
+  if (!muted)
+    return true;
+
+  static constexpr struct Archive
+  {
+    const char* path;
+    size_t index_size;
+    const char* sha1;
+  } archives[] = {
+      {"Sound/RPBowScene/rp_Bow_sound.brsar", 28704, "4C8088BDD4450DAF6095CDCA4DD742DDD598C303"},
+      {"Sound/RPBoxScene/rp_Box_sound.brsar", 45248, "DAE9822861D608B268870B7D336FF44CCFABCD11"},
+      {"Sound/RPBsbScene/US/rp_Bsb_sound.brsar", 31424, "A1F1A721774EEB248810FB509E3687C0467E7BD9"},
+      {"Sound/RPGolScene/US/rp_Gol_sound.brsar", 36960, "913F1F23848D98ECCE6D77FA5D0F2A295D57CFFB"},
+      {"Sound/RPSportsCommon/rp_Common_Sports.brsar", 15104, "AED9B9F43AEF19B51A4120101B69E2B2C1715603"},
+      {"Sound/RPTnsScene/rp_Tns_sound.brsar", 30304, "0F6B02635685F22D7973A7001E80395662A390EE"},
+  };
+  for (const auto& archive : archives)
+  {
+    std::vector<u8> index(archive.index_size);
+    if (DiscIO::ReadFile(disc, disc.GetGamePartition(), archive.path, index.data(), index.size()) !=
+            index.size() ||
+        Common::SHA1::DigestToString(Common::SHA1::CalculateDigest(index)) != archive.sha1)
+    {
+      PanicAlertFmtT("This Wii Sports sound archive differs from the supported edition. Turn off "
+                     "Mute music in the admin panel to start the game.");
+      return false;
+    }
+  }
+  const auto root = File::GetSysDirectory() + "ControlDeck";
+  DiscIO::GameModDescriptorRiivolution descriptor;
+  descriptor.patches.push_back({root + "/wii-sports-music.xml", root, {}});
+  auto patches = DiscIO::Riivolution::GenerateRiivolutionPatchesFromGameModDescriptor(
+      descriptor, disc.GetGameID(), disc.GetRevision(), disc.GetDiscNumber());
+  if (patches.empty() || !File::Exists(root + "/zero.bin"))
+  {
+    PanicAlertFmtT("The Wii Sports music option is missing its files. Reinstall the Control Deck "
+                   "update or turn off Mute music.");
+    return false;
+  }
+  AddRiivolutionPatches(boot, std::move(patches));
+  return true;
+}
+
 std::unique_ptr<BootParameters> BootParameters::GenerateFromFile(std::vector<std::string> paths,
                                                                  BootSessionData boot_session_data_)
 {
@@ -243,8 +297,11 @@ std::unique_ptr<BootParameters> BootParameters::GenerateFromFile(std::vector<std
     std::unique_ptr<DiscIO::VolumeDisc> disc = DiscIO::CreateDisc(path);
     if (disc)
     {
-      return std::make_unique<BootParameters>(Disc{std::move(path), std::move(disc), paths},
-                                              std::move(boot_session_data_));
+      auto boot = std::make_unique<BootParameters>(Disc{std::move(path), std::move(disc), paths},
+                                                   std::move(boot_session_data_));
+      if (!ApplyWiiSportsMusicSetting(boot.get(), *std::get<Disc>(boot->parameters).volume))
+        return nullptr;
+      return boot;
     }
 
     if (extension == ".elf")
