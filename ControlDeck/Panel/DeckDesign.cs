@@ -122,6 +122,7 @@ namespace DolphinPanel
         [StructLayout(LayoutKind.Sequential)]struct State {public uint packet;public ushort buttons;public byte lt,rt;public short lx,ly,rx,ry;}
         [DllImport("xinput1_4.dll")]static extern uint XInputGetState(uint index,out State state);
         public static bool Connected(int index){try{State value;return XInputGetState((uint)index,out value)==0;}catch{return false;}}
+        public static ushort Buttons(){try{State value;return XInputGetState(0,out value)==0?value.buttons:(ushort)0;}catch(DllNotFoundException){return 0;}}
     }
     public sealed partial class PanelForm
     {
@@ -140,13 +141,14 @@ namespace DolphinPanel
             if(System.IO.File.Exists(logoPath))using(var original=Image.FromFile(logoPath)){mark.Image.Dispose();mark.Image=new Bitmap(original);}
             left.Controls.Add(mark);
             LabelAt(left,"Dolphin",83,30,180,40,20,Color.White).Font=new Font("Segoe UI Semibold",20);
-            var searchCard=Card(left,18,103,246,40,false);searchCard.Fill=Color.FromArgb(11,18,29);
+            systems=ComboAt(left,18,76,246,30);systems.AccessibleName="Console system";systems.Items.AddRange(ConsoleNames);systems.SelectedIndex=0;
+            var searchCard=Card(left,18,116,246,40,false);searchCard.Fill=Color.FromArgb(11,18,29);
             LabelAt(searchCard,"⌕",11,6,25,28,17,Color.FromArgb(126,147,172));
             search=new TextBox{Bounds=new Rectangle(43,10,188,24),BorderStyle=BorderStyle.None,BackColor=searchCard.Fill,ForeColor=Color.White,AccessibleName="Search games"};searchCard.Controls.Add(search);
             search.HandleCreated+=delegate{SendMessage(search.Handle,0x1501,new IntPtr(1),"Search games");};
             LabelAt(left,"LIBRARY",24,165,200,22,8,Color.FromArgb(118,141,167));
             library=new ListBox{Bounds=new Rectangle(10,195,262,469),BackColor=left.BackColor,ForeColor=Color.White,BorderStyle=BorderStyle.None,DrawMode=DrawMode.OwnerDrawFixed,ItemHeight=67,IntegralHeight=false};library.DrawItem+=DrawGame;left.Controls.Add(library);
-            ButtonAt(left,"+ Import game",20,702,152,39,delegate{ImportGameFile();},false);
+            importButton=ButtonAt(left,"+ Import game",20,702,152,39,delegate{if(ExternalSystem)ChooseConsoleFolder(false);else ImportGameFile();},false);
             ButtonAt(left,"Refresh",180,702,82,39,async delegate{await Scan();},false);
             ButtonAt(left,"Parsec",20,753,152,39,delegate{OpenParsec();},false);
             updateButton=ButtonAt(left,"Updates",180,753,82,39,delegate{OpenDeckUpdater();},false);
@@ -189,7 +191,11 @@ namespace DolphinPanel
             visualLabel=new Label{Visible=false};Controls.Add(visualLabel);
             pin=new CheckBox{Visible=false,Checked=Store.State.AlwaysOnTop};Controls.Add(pin);TopMost=pin.Checked;
             pin.CheckedChanged+=delegate{TopMost=pin.Checked;Store.State.AlwaysOnTop=pin.Checked;Store.Save();};
+            BuildConsolePage();
+            systems.SelectedIndexChanged+=delegate{importButton.Text=ExternalSystem?"+ Game folder":"+ Import game";search.Clear();Filter();};
             search.TextChanged+=delegate{Filter();};library.SelectedIndexChanged+=GameSelected;
+            library.DoubleClick+=async delegate{await PlaySelected();};
+            library.KeyDown+=async delegate(object sender,KeyEventArgs e){if(e.KeyCode==Keys.Enter){e.SuppressKeyPress=true;await PlaySelected();}};
             mode.SelectedIndexChanged+=async delegate{if(!loading)await SelectionChanged(true);};
             players.SelectedIndexChanged+=async delegate{if(!loading)await SelectionChanged(false);};
             layout.SelectedIndexChanged+=async delegate{if(!loading)await LayoutChanged();};
@@ -297,7 +303,7 @@ namespace DolphinPanel
         }
         void UpdateDashboardRuntime()
         {
-            if(Selected==null || play==null)return;bool running=Runtime.GameWindow(Selected)!=IntPtr.Zero;
+            if(Selected==null || Selected.Managed!=null || play==null)return;bool running=Runtime.GameWindow(Selected)!=IntPtr.Zero;
             runtimeLabel.Text=Selected.Missing?"○  Import the .rvz / .iso game file to play":running?"●  Playing now · event changes sync live":"●  Ready to play";
             play.Text=Selected.Missing?"+  Add game file":running?"Return to game  →":"▶  Play game";
             apply.Text=running?"Sync controls":"Save setup";

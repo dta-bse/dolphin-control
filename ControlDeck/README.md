@@ -8,6 +8,8 @@ The repository contains emulator and companion source, controller presets, and b
 
 The installation layout is `C:\Dolphin\Dolphin-x64`, `C:\Dolphin\Panel`, and `C:\Dolphin\ControlDeck`. The existing portable `Dolphin-x64\User` directory stays in place. Add your own game files through Dolphin or the panel.
 
+Choose a system above the library search in **Admin panel**. Wii and GameCube use Dolphin’s per-game controls. Running the companion [Emulation Hub setup](https://github.com/dta-bse/emulation-hub) connects melonDS, RPCS3 and Cemu to the same panel. Each system has a library, player-one Xbox settings and a button for its full emulator settings. DS and Wii U have per-game screen layouts. The PS3 page shows the installed firmware and can install an update from a local PUP file.
+
 - **Admin panel:** toolbar button in Dolphin, Start menu, or **Ctrl+Alt+D**. The shortcut launches the panel even when it is closed. Pressing it with the panel in front hides it; pressing from a game brings it forward.
 - **Update:** toolbar or panel button. Downloads from this repository's GitHub releases, checks SHA-256, waits for Dolphin and the panel to close, and backs up replaced application files. It preserves games, saves, textures, personal settings and custom presets. The upstream auto-updater is disabled for this build so it cannot replace the custom bridge.
 - **MCP:** click **Connect Codex** in the panel, or run `powershell -File C:\Dolphin\ControlDeck\Install-MCP.ps1`. Requires Node 22+ and Codex CLI. Existing Codex/Aries chats may require refreshing their MCP connection or a new chat. Registration does not make tools appear retroactively in every chat.
@@ -38,7 +40,7 @@ Install Visual Studio 2022 Build Tools with C++ and Windows SDK 22621 or newer, 
 
 ```powershell
 .\ControlDeck\Build.ps1
-.\ControlDeck\Package.ps1 -Tag v0.1.6
+.\ControlDeck\Package.ps1 -Tag v0.1.7
 ```
 
 The package is assembled from clean build output and a strict app-file list. It never packages an installed `User` folder or game library. A tag push builds/tests on Windows and publishes a ZIP plus checksum manifest. GitHub automatically provides the corresponding source archive. Review `source_guard.py` before adding distributable assets.

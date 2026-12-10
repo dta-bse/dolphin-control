@@ -66,6 +66,22 @@ namespace DolphinPanel
                         if(!panel.eyebrow.Text.StartsWith("GAMECUBE") || panel.eventButtons.Single().Text!="GameCube / Xbox controller" ||
                             !ContainsText(panel.tipPanel,"C-stick") || ContainsText(panel.tipPanel,"Motion / aim") || panel.cover.Image==null)
                             throw new Exception("GameCube platform, controller layout, tips or cover fallback missing.");
+                        foreach(string system in new[]{"Nintendo DS","PlayStation 3","Wii U"}){
+                            var game=new Game{Managed=system,Title="Panel fixture",Path=typeof(PanelForm).Assembly.Location,
+                                DisplayLayout=system=="Nintendo DS"?"Hybrid":"TV and GamePad"};
+                            panel.consoleGames.Add(game);
+                            panel.consoles.Engines=new System.Collections.Generic.Dictionary<string,string>{{system,game.Path}};
+                            panel.systems.SelectedItem=system;
+                            if(panel.library.Items.Count!=1 || panel.Selected!=game || panel.titleLabel.Text!=game.Title ||
+                                panel.systemLabel.Text!=system || !panel.consolePlay.Enabled || panel.consoleArt.Image==null ||
+                                (system=="PlayStation 3"?panel.optionsLabel.Text!="PlayStation 3 firmware":panel.screenLayout.Text!=game.DisplayLayout))
+                                throw new Exception("System library or admin settings failed for "+system);
+                            panel.search.Text="missing title";
+                            if(panel.Selected!=null || panel.consolePlay.Enabled)throw new Exception("Empty console search still allows play.");
+                            panel.search.Clear();
+                        }
+                        panel.systems.SelectedItem="GameCube";panel.library.SelectedItem=gc;
+                        if(panel.Selected!=gc || !panel.eyebrow.Text.StartsWith("GAMECUBE"))throw new Exception("Return to Dolphin library failed.");
                     }
                 }
                 Store.Atomic(Path.Combine(Store.AppRoot,"ui-check-result.json"),Store.Json.Serialize(new {Passed=true,Checks=new[]{"opaque button corners at 100/125/150/200 percent", "normal/primary/selected/disabled controls", "complete card background repaint", "Dolphin light/dark palettes", "removed brand subtitle", "collection platform, pad, C-stick and offline artwork", "release version ordering"}}));

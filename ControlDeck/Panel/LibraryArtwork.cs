@@ -26,6 +26,7 @@ namespace DolphinPanel
 
         Image Cover(Game game)
         {
+            if(game.Managed!=null)return ConsoleCover(game);
             string path=Path.Combine(Store.User,"Cache","GameCovers",game.Id+".png");
             Image image;
             if(!coverImages.TryGetValue(game.Id,out image))coverImages[game.Id]=image=ReadCover(path);

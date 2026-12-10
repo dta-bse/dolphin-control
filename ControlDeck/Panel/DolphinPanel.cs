@@ -28,13 +28,17 @@ namespace DolphinPanel
     public sealed class Game
     {
         public int Revision { get; set; }
-        public Game(){Revision=-1;}
+        public Game(){Revision=-1;Id="";}
         public string Id { get; set; }
         public string Title { get; set; }
         public string Path { get; set; }
         public string InternalName { get; set; }
         public bool IsGameCube { get; set; }
-        public string Platform { get { return IsGameCube ? "GameCube" : "Wii"; } }
+        public string Managed { get; set; }
+        public string Artwork { get; set; }
+        public string DisplayLayout { get; set; }
+        public string Rating { get; set; }
+        public string Platform { get { return Managed ?? (IsGameCube ? "GameCube" : "Wii"); } }
         public bool Missing { get { return String.IsNullOrEmpty(Path) || !System.IO.File.Exists(Path); } }
         public bool IsSports { get { return Id.StartsWith("RSP") || Id.StartsWith("RZT"); } }
         public string StateKey { get { return Missing ? Id : System.IO.Path.GetFullPath(Path).ToLowerInvariant(); } }
@@ -463,6 +467,7 @@ namespace DolphinPanel
                 Library.SyncToDolphin();games=await Task.Run(()=>Library.Scan());
                 failedCovers.Clear();
                 foreach(string id in coverImages.Where(p=>p.Value==null).Select(p=>p.Key).ToArray())coverImages.Remove(id);
+                await ReadConsoleLibrary();
                 Filter();
                 int missing=games.Count(x=>x.Missing);
                 status.Text=(games.Count-missing)+" installed games"+(missing>0?" · "+missing+" waiting for game files":"");
@@ -473,13 +478,17 @@ namespace DolphinPanel
         {
             string selected=Selected!=null?Selected.StateKey:Store.State.LastGame;
             library.BeginUpdate();library.Items.Clear();
-            foreach(Game game in games.Where(x=>x.Title.IndexOf(search.Text,StringComparison.OrdinalIgnoreCase)>=0))library.Items.Add(game);
+            foreach(Game game in games.Concat(consoleGames).Where(MatchesConsole).Where(x=>x.Title.IndexOf(search.Text,StringComparison.OrdinalIgnoreCase)>=0).OrderBy(x=>x.Title,StringComparer.CurrentCultureIgnoreCase))library.Items.Add(game);
             int index=-1;for(int i=0;i<library.Items.Count;i++)if(((Game)library.Items[i]).StateKey==selected)index=i;
             library.SelectedIndex=index>=0?index:library.Items.Count>0?0:-1;library.EndUpdate();
+            if(Selected==null)ShowConsole(null);
         }
         void GameSelected(object sender,EventArgs e)
         {
-            Game game=Selected;if(game==null)return;loading=true;
+            Game game=Selected;if(game==null)return;
+            if(game.Managed!=null){ShowConsole(game);return;}
+            SetConsolePage(false);
+            loading=true;
             try
             {
                 var choice=Store.Choice(game);heading.Text=game.Title;
