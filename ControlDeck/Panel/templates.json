@@ -164,7 +164,7 @@
     "Title": "Xbox controller",
     "File": "galaxy.ini",
     "Kind": "Wii",
-    "Help": "Left stick moves. A jumps; LT crouches / long-jumps. X or RB spins. Right stick moves the star pointer; B shoots star bits. LB changes the camera. Start pauses.",
+    "Help": "Left stick moves. A jumps. LT crouches. X or RB spins. Right stick aims. B shoots star bits or uses Yoshi’s tongue in Galaxy 2. LB changes the camera. Start pauses.",
     "NeedsTuning": false
   },
   {
@@ -173,6 +173,22 @@
     "File": "classic.ini",
     "Kind": "Wii",
     "Help": "Xbox buttons map to Classic A/B/X/Y. Sticks map directly. LT / RT = L / R. LB / RB = ZL / ZR. For Super Mario Galaxy 4K, the existing Classic Controller mod is retained.",
+    "NeedsTuning": false
+  },
+  {
+    "Key": "mario-party-eight",
+    "Title": "Xbox controller",
+    "File": "mario-party-eight.ini",
+    "Kind": "Wii",
+    "Help": "Right stick points. A confirms. RT presses Wii B. Left stick tilts the remote. B shakes. RB swings forward. LB toggles sideways holding for minigames. X and Y press Wii 1 and 2.",
+    "NeedsTuning": true
+  },
+  {
+    "Key": "lego-saga",
+    "Title": "Xbox controller",
+    "File": "lego-saga.ini",
+    "Kind": "Wii",
+    "Help": "Left stick moves. Right stick points. A jumps. RT attacks. LT and LB press Nunchuk Z and C. RB swings the Wii Remote. Start pauses.",
     "NeedsTuning": false
   },
   {

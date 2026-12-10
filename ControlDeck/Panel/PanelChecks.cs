@@ -24,6 +24,13 @@ namespace DolphinPanel
             {
                 if(!NewerRelease("v0.1.9","v0.1.10") || NewerRelease("v0.1.10","v0.1.9") || NewerRelease("v0.1.5","v0.1.5"))
                     throw new Exception("Release ordering failed.");
+                foreach(var pair in new[]{new[]{"SB4E01","galaxy"},new[]{"RM8P01","mario-party-eight"},new[]{"RLGE64","lego-saga"}}){
+                    var preset=Store.FindTemplate(Store.Modes(new Game{Id=pair[0]}).Single());
+                    var ini=new Ini(Path.Combine(Store.AppRoot,"Profiles",preset.File));
+                    if(preset.Key!=pair[1] || ini.Get("Profile","IR/Up","")!="`Right Y+`" ||
+                        (ini.Get("Profile","Extension","")=="None")!=(pair[1]=="mario-party-eight"))
+                        throw new Exception("Wii Xbox preset routing failed for "+pair[0]);
+                }
                 foreach(bool dark in new[]{false,true})
                 {
                     PanelTheme.TestDark=dark;

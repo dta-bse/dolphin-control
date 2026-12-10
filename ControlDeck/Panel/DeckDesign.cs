@@ -285,6 +285,8 @@ namespace DolphinPanel
             if(key=="mario-kart")return new[]{new[]{"A","Accelerate"},new[]{"RT","Drift / hop"},new[]{"LT","Use item"}};
             if(key=="nsmb")return new[]{new[]{"A","Jump"},new[]{"Hold X","Run / grab"},new[]{"B / Y","Shake / spin"}};
             if(key=="galaxy")return new[]{new[]{"A","Jump"},new[]{"X / RB","Spin"},new[]{"Right stick","Star pointer"}};
+            if(key=="mario-party-eight")return new[]{new[]{"Right stick","Point"},new[]{"Left stick","Tilt"},new[]{"B / RB","Shake / swing"}};
+            if(key=="lego-saga")return new[]{new[]{"Left stick","Move"},new[]{"A","Jump"},new[]{"RT","Attack"}};
             if(key=="classic")return new[]{new[]{"Left stick","Move"},new[]{"A / B / X / Y","Classic buttons"},new[]{"LT / RT","L / R"}};
             if(key.Contains("boxing"))return new[]{new[]{"B / X","Right / left punch"},new[]{"RT / LT","Raise guard"},new[]{"Left stick","Lean"}};
             if(key=="wii-nunchuk")return new[]{new[]{"Left stick","Move / pointer"},new[]{"RT / LT","Wii B / Nunchuk Z"},new[]{"A","Confirm"}};

@@ -187,6 +187,9 @@ namespace DolphinPanel
             if (game.Id.StartsWith("RZT")) return new List<string> {"resort-bowling","resort-archery","resort-swordplay","resort-table-tennis","resort-frisbee","resort-basketball","resort-golf","resort-wakeboarding","resort-power-cruising","resort-canoeing","resort-cycling","resort-air-sports"};
             if (game.Id.StartsWith("RMC")) return new List<string> {"mario-kart"};
             if (game.Id.StartsWith("SMN")) return new List<string> {"nsmb"};
+            if (game.Id.StartsWith("SB4")) return new List<string> {"galaxy"};
+            if (game.Id.StartsWith("RM8")) return new List<string> {"mario-party-eight"};
+            if (game.Id.StartsWith("RLG")) return new List<string> {"lego-saga"};
             if (game.Id.StartsWith("RMG")) return new List<string> {game.Path != null && game.Path.EndsWith(".json",StringComparison.OrdinalIgnoreCase) ? "classic" : "galaxy"};
             return new List<string> {"wii-nunchuk"};
         }
